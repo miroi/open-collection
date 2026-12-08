@@ -25,7 +25,7 @@ def analyze_water(method):
                        method=method,
                        task='1SCF GRADIENTS')
 
-    opt = BFGS(atoms, logfile=None)
+    opt = BFGS(atoms, logfile=f'h2o_{method.lower()}_bfgs.log')
     opt.run(fmax=0.02)
 
     energy = atoms.get_potential_energy()

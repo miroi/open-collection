@@ -1,0 +1,64 @@
+Running AM1 (opt + POLAR) ... done
+Running PM3 (opt + POLAR) ... done
+Running RM1 (opt + POLAR) ... done
+Running PM6 (opt + POLAR) ... done
+Running PM7 (opt + POLAR) ... done
+
+=================================================================================================
+MOPAC Hamiltonian comparison for H2O: geometry and dipole
+  Exp: O-H = 0.9572 A, angle = 104.52 deg, dipole = 1.855 D
+  RMS = sqrt(((dOH/0.01)^2 + (dAngle/1.0)^2 + (dDipole/0.1)^2)/3)
+=================================================================================================
+Rank  Method     Energy(eV)     O-H(A)      dO-H Angle(deg)   dAngle  Dipole(D)   dDipole     RMS
+-------------------------------------------------------------------------------------------------
+1     RM1           -2.5088     0.9564   -0.0008     103.59    -0.93     1.8670   +0.0120   0.541
+2     AM1           -2.5694     0.9613   +0.0041     103.53    -0.99     1.8610   +0.0060   0.621
+3     PM7           -2.5064     0.9552   -0.0020     105.37    +0.85     2.1290   +0.2740   1.661
+4     PM3           -2.3171     0.9509   -0.0063     107.69    +3.17     1.7390   -0.1160   1.981
+5     PM6           -2.3550     0.9488   -0.0084     107.58    +3.06     2.0680   +0.2130   2.206
+=================================================================================================
+
+===============================================================================================================
+Electric response of H2O: MOPAC POLAR vs experiment / best theory
+  beta_SHG at 1064 nm (1.1653 eV); all values in a.u. except alpha (A^3 column)
+  'static' = quasi-static energy 0.001 eV where available; otherwise alpha is taken at 1064 nm and gamma_st is n/a
+===============================================================================================================
+Exp   (alpha)    9.64            1.429             -19.2     19.2                                                 exp beta: +/-0.9
+Ref   (theory)                                                                  1710                               gamma +/-60
+Rank  Method    alpha      d%    alpha  a_type  beta_SHG   |beta|   d%|b|    gam_st      d%   gam_THG  RespRMS%
+---------------------------------------------------------------------------------------------------------------
+1     PM7        8.45   -12.4    1.252  static     -8.34     8.37     -56      15.5     -99      18.6      66.2
+2     AM1        7.85   -18.6    1.163  static     -6.70     6.80     -65       6.5    -100       8.3      69.4
+3     PM6        8.53   -11.5    1.264  static     -5.84     5.86     -69       9.7     -99      11.8      70.4
+4     PM3        5.84   -39.4    0.866  static     -5.90     5.97     -69       6.3    -100       8.7      73.5
+5     RM1        2.11   -78.2    0.312  static     -6.96     7.06     -63       8.8     -99      11.3      81.7
+===============================================================================================================
+
+Raw MOPAC numbers (a.u., as parsed from the .out files):
+  AM1  energies requested: [0.001, 1.1652650187969924]  alpha keys: [0.001, 0.003, 1.1653, 3.4959]
+       beta(SHG) keys: [0.001, 1.1653]  gamma(THG) keys: [0.001, 1.1653]  frame from MOPAC output: yes
+  PM3  energies requested: [0.001, 1.1652650187969924]  alpha keys: [0.001, 0.003, 1.1653, 3.4959]
+       beta(SHG) keys: [0.001, 1.1653]  gamma(THG) keys: [0.001, 1.1653]  frame from MOPAC output: yes
+  RM1  energies requested: [0.001, 1.1652650187969924]  alpha keys: [0.001, 0.003, 1.1653, 3.4959]
+       beta(SHG) keys: [0.001, 1.1653]  gamma(THG) keys: [0.001, 1.1653]  frame from MOPAC output: yes
+  PM6  energies requested: [0.001, 1.1652650187969924]  alpha keys: [0.001, 0.003, 1.1653, 3.4959]
+       beta(SHG) keys: [0.001, 1.1653]  gamma(THG) keys: [0.001, 1.1653]  frame from MOPAC output: yes
+  PM7  energies requested: [0.001, 1.1652650187969924]  alpha keys: [0.001, 0.003, 1.1653, 3.4959]
+       beta(SHG) keys: [0.001, 1.1653]  gamma(THG) keys: [0.001, 1.1653]  frame from MOPAC output: yes
+
+Notes:
+ * beta/gamma are read in a.u. directly from the MOPAC lines.
+ * beta_SHG is the projection of the printed (X,Y,Z) vector on the
+   assumed dipole direction (O -> H midpoint); its sign depends on
+   the tensor frame and convention, so the error is computed from
+   |beta| against |-19.2| a.u.
+ * The experimental beta is EFISH (dipole-projected); MOPAC's
+   'AVERAGE BETA' is the norm of the vector part. Close for water,
+   but not strictly identical quantities.
+ * gamma_st is MOPAC's THG gamma at the quasi-static energy and is
+   compared with the 1710 a.u. best-theory static value.
+   gam_THG (1064 nm) has no matching reference and is not scored.
+ * Electronic-only calculations are compared with experiments that
+   include vibrational and temperature effects.
+ * Minimal-valence-basis NDDO methods are not expected to be
+   quantitative for hyperpolarizabilities.

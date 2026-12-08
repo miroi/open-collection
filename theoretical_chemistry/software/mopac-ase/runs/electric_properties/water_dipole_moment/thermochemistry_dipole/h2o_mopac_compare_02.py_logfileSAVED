@@ -1,0 +1,53 @@
+Running AM1 (opt + FORCE/THERMO + FD check) ... done
+Running PM3 (opt + FORCE/THERMO + FD check) ... done
+Running RM1 (opt + FORCE/THERMO + FD check) ... done
+Running PM6 (opt + FORCE/THERMO + FD check) ... done
+Running PM7 (opt + FORCE/THERMO + FD check) ... done
+
+===================================================================================================
+MOPAC Hamiltonian comparison for H2O (opt + FORCE/THERMO)
+  Exp: HOF=-57.80 kcal/mol, S=188.83 J/molK, DfG=-54.63 kcal/mol
+       O-H=0.9572 A, Angle=104.52 deg, Dipole=1.85 D
+  ScoreRk = rank by normalized RMS of (O-H, angle, dipole) only
+===================================================================================================
+ScoreRk Method      HOF    dHOF   O-H(A) Ang(deg)  Dip(D)  S(J/molK)     dS      DfG    dDfG    RMS
+---------------------------------------------------------------------------------------------------
+1       RM1      -57.86   -0.06   0.9564   103.59   1.867      188.5   -0.3   -54.67   -0.03  0.546
+2       AM1      -59.25   -1.45   0.9613   103.53   1.861      188.6   -0.2   -56.07   -1.44  0.623
+3       PM7      -57.80   +0.00   0.9552   105.37   2.129      188.5   -0.3   -54.61   +0.02  1.688
+4       PM3      -53.43   +4.36   0.9509   107.69   1.739      188.2   -0.6   -50.22   +4.41  1.971
+5       PM6      -54.31   +3.49   0.9488   107.58   2.068      188.3   -0.6   -51.10   +3.53  2.222
+===================================================================================================
+
+Vibrational frequencies (cm-1), matched by symmetry; deviations vs HARMONIC experiment
+Method Source    bend     sym    asym  d_bend   d_sym  d_asym    MAE  irreps (bend, sym, asym) / diagnostics
+----------------------------------------------------------------------------------------------------
+Exp    harm      1648    3832    3943      +0      +0      +0      0  
+Exp    fund      1595    3657    3756     -53    -175    -187    138  (anharmonic, for reference)
+RM1    FORCE     1804    3498    3397    +156    -334    -546    345  1A1 2A1 1B2 | gradnorm=0.029 | ZPE=12.44 kcal/mol
+RM1    ASE-FD    1803    3498    3397    +155    -334    -546    345  
+AM1    FORCE     1886    3584    3504    +238    -248    -439    308  1A1 2A1 1B2 | gradnorm=0.077 | ZPE=12.83 kcal/mol
+AM1    ASE-FD    1884    3583    3504    +236    -249    -439    308  
+PM7    FORCE     1394    2857    2810    -254    -975   -1133    787  1A1 2A1 1B2 | gradnorm=0.124 | ZPE=10.09 kcal/mol
+PM7    ASE-FD    1395    2856    2810    -253    -976   -1133    787  
+PM3    FORCE     1743    3990    3869     +95    +158     -74    109  1A1 2A1 1B2 | gradnorm=0.034 | ZPE=13.73 kcal/mol
+PM3    ASE-FD    1741    3988    3868     +93    +156     -75    108  
+PM6    FORCE     1334    2613    2526    -314   -1219   -1417    983  1A1 2A1 1B2 | gradnorm=0.028 | ZPE=9.26 kcal/mol
+PM6    ASE-FD    1334    2613    2526    -314   -1219   -1417    983  
+
+Notes:
+ * ScoreRk ranks by normalized RMS over O-H, angle, and dipole only;
+   it is not a composite score of HOF, entropy, or frequencies.
+ * DfG = HOF - T*[S(H2O) - S(H2) - 0.5*S(O2)]; MOPAC HOF is already
+   DfH(298 K), so no (H-H0) term is added. Since all methods give almost
+   the same S, DfG error simply tracks the HOF error.
+ * FORCE vs ASE-FD: max |difference| = 2 cm-1 over all modes and methods.
+   Agreement within a few cm-1: the frequencies are not an artefact of the FORCE
+   step or the parsing. (Both routes use the same MOPAC energies/gradients, so
+   this does not test the Hamiltonian implementation itself.)
+ * Modes are matched to experiment by symmetry (bend A1, sym. stretch A1,
+   asym. stretch B2), not by sorted value.
+   5 of 5 methods put the asymmetric stretch below the symmetric one (RM1, AM1, PM7, PM3, PM6);
+   experiment has it above (3943 vs 3832 cm-1 harmonic).
+ * The 'Exp fund' row is compared against harmonic values, so its deviations
+   measure anharmonicity, not method error.

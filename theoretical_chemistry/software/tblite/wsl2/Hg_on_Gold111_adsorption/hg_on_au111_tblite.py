@@ -2,51 +2,57 @@ import numpy as np
 from ase.build import fcc111, add_adsorbate
 from ase.constraints import FixAtoms
 from ase.optimize import BFGS
-from ase.calculators.singlepoint import SinglePointCalculator
+from ase.calculators.calculator import CalculationFailed
 from tblite.ase import TBLite
 
 # ---------- 1. Build Au(111) slab ----------
-# Au experimental lattice constant ~4.08 Å; if tblite performs poorly on metals, 
-# the lattice constant can be manually specified, e.g., a=4.17
-slab = fcc111('Au', size=(2, 2, 3), vacuum=10.0)
+slab = fcc111('Au', size=(2, 2, 3), vacuum=10.0, a=4.08)
 
-# Fix the bottom two layers to simulate the bulk environment
+# Fix bottom two layers (tags 2 and 3)
 tags = slab.get_tags()
-constraint = FixAtoms(mask=[tag >= 2 for tag in tags])
-slab.set_constraint(constraint)
+slab.set_constraint(FixAtoms(mask=[tag >= 2 for tag in tags]))
 
-# ---------- 2. Define calculator ----------
-calc = TBLite(method="GFN2-xTB")
-slab.calc = calc
+# ---------- 2. Calculator with aggressive convergence settings ----------
+def make_calc():
+    return TBLite(
+        method="GFN2-xTB",
+        electronic_temperature=3000,   # very high smearing for metallic Au
+        max_iterations=1000,
+        mixer_damping=0.1,             # slow, stable charge mixing
+    )
 
 # ---------- 3. Optimize clean slab ----------
-opt_slab = BFGS(slab, logfile='opt_slab.log')
-opt_slab.run(fmax=0.05)
+slab.calc = make_calc()
+try:
+    BFGS(slab, logfile='opt_slab.log').run(fmax=0.1, steps=200)
+except CalculationFailed as e:
+    print("Clean slab optimization failed:", e)
+    raise
+
 E_slab = slab.get_potential_energy()
 print(f"Clean slab energy: {E_slab:.4f} eV")
 
-# ---------- 4. Add Hg atom and optimize adsorption structure ----------
-# Common adsorption sites: 'ontop', 'bridge', 'hollow' (fcc/hcp)
-# Typical initial height for Hg on Au(111) is around 2.0-2.5 Å
-add_adsorbate(slab, 'Hg', height=2.2, position='hollow')
-# The adsorbate has tag=0 and is not constrained
+# ---------- 4. Add Hg at fcc hollow site ONLY ----------
+# 'fcc' places Hg above the fcc hollow (third layer atom underneath)
+add_adsorbate(slab, 'Hg', height=2.3, position='fcc')
 
-# Since constraints have already been set, ASE will automatically preserve them
-# Reassign the calculator (the atoms object has changed)
-slab.calc = calc
+slab.calc = make_calc()
+try:
+    BFGS(slab, logfile='opt_ads.log').run(fmax=0.1, steps=200)
+except CalculationFailed as e:
+    print("Adsorption optimization failed:", e)
+    raise
 
-opt_ads = BFGS(slab, logfile='opt_ads.log')
-opt_ads.run(fmax=0.05)
 E_slab_Hg = slab.get_potential_energy()
 print(f"Slab+Hg energy: {E_slab_Hg:.4f} eV")
 
-# ---------- 5. Calculate isolated Hg atom energy ----------
+# ---------- 5. Isolated Hg ----------
 from ase import Atoms
-hg_atom = Atoms('Hg', positions=[(0, 0, 0)])
-hg_atom.calc = calc
-E_Hg = hg_atom.get_potential_energy()
+hg = Atoms('Hg', positions=[(0, 0, 0)], cell=[15, 15, 15], pbc=True)
+hg.calc = make_calc()
+E_Hg = hg.get_potential_energy()
 print(f"Isolated Hg energy: {E_Hg:.4f} eV")
 
 # ---------- 6. Adsorption energy ----------
 E_ads = E_slab_Hg - E_slab - E_Hg
-print(f"\nHg adsorption energy on Au(111): {E_ads:.4f} eV")
+print(f"\nHg adsorption energy on Au(111) fcc hollow: {E_ads:.4f} eV")

@@ -1,9 +1,8 @@
 import os
 import numpy as np
 
-# Set MOPAC path (keep your existing configuration)
 os.environ["ASE_MOPAC_COMMAND"] = (
-    "/home/miroi/miniconda3/envs/mace_env/bin/mopac PREFIX.mop 2> /dev/null"
+    "/home/miroi/miniconda3/envs/mace_env/bin/mopac PREFIX.mop > /dev/null 2>&1"
 )
 
 from ase.build import molecule
@@ -11,45 +10,69 @@ from ase.calculators.mopac import MOPAC
 from ase.optimize import BFGS
 from ase.units import Debye
 
-# Build water molecule
-atoms = molecule('H2O')
+# Experimental reference values for gas-phase H2O
+EXP_OH = 0.9572       # Å
+EXP_ANGLE = 104.52    # degrees
+EXP_DIPOLE = 1.85     # D
 
-# Attach MOPAC calculator, PM7 method, with gradients
-atoms.calc = MOPAC(label='h2o_opt', method='PM7', task='1SCF GRADIENTS')
+METHODS = ['AM1', 'PM3', 'RM1', 'PM6', 'PM7']
 
-# Run geometric optimization
-opt = BFGS(atoms, trajectory='h2o_opt.traj')
-opt.run(fmax=0.02)
 
-# Read optimized energy and dipole moment
-energy = atoms.get_potential_energy()
-dipole = atoms.calc.results['dipole']
-dipole_magnitude = np.linalg.norm(dipole) / Debye  # Convert back to Debye
+def analyze_water(method):
+    """Optimize H2O with given MOPAC Hamiltonian and return properties."""
+    atoms = molecule('H2O')
+    atoms.calc = MOPAC(label=f'h2o_{method.lower()}',
+                       method=method,
+                       task='1SCF GRADIENTS')
 
-# Calculate geometric parameters
-positions = atoms.get_positions()
-# Assuming atoms[0] is O, atoms[1] and atoms[2] are H
-oh1 = np.linalg.norm(positions[1] - positions[0])
-oh2 = np.linalg.norm(positions[2] - positions[0])
-oh_avg = (oh1 + oh2) / 2.0
+    opt = BFGS(atoms, logfile=None)
+    opt.run(fmax=0.02)
 
-# Calculate H-O-H bond angle
-v1 = positions[1] - positions[0]
-v2 = positions[2] - positions[0]
-cos_angle = np.dot(v1, v2) / (np.linalg.norm(v1) * np.linalg.norm(v2))
-angle_rad = np.arccos(np.clip(cos_angle, -1.0, 1.0))
-angle_deg = np.degrees(angle_rad)
+    energy = atoms.get_potential_energy()
+    dipole = np.linalg.norm(atoms.calc.results['dipole']) / Debye
 
-# Experimental reference values (gas phase)
-exp_oh = 0.9572  # Å [citation:4]
-exp_angle = 104.52  # degrees [citation:4]
-exp_dipole = 1.85  # D [citation:10][citation:15]
+    pos = atoms.get_positions()
+    oh = (np.linalg.norm(pos[1] - pos[0])
+          + np.linalg.norm(pos[2] - pos[0])) / 2.0
 
-print("=" * 60)
-print("MOPAC (PM7) Optimized Geometry and Properties of H2O")
-print("=" * 60)
-print(f"Energy:              {energy:.4f} eV")
-print(f"O-H bond length:     {oh_avg:.4f} Å  (experimental: {exp_oh} Å, deviation: {oh_avg-exp_oh:+.4f} Å)")
-print(f"H-O-H bond angle:    {angle_deg:.2f}°  (experimental: {exp_angle}°, deviation: {angle_deg-exp_angle:+.2f}°)")
-print(f"Dipole moment:       {dipole_magnitude:.4f} D  (experimental: ~{exp_dipole} D, deviation: {dipole_magnitude-exp_dipole:+.4f} D)")
-print("=" * 60)
+    v1 = pos[1] - pos[0]
+    v2 = pos[2] - pos[0]
+    cos_a = np.dot(v1, v2) / (np.linalg.norm(v1) * np.linalg.norm(v2))
+    angle = np.degrees(np.arccos(np.clip(cos_a, -1.0, 1.0)))
+
+    return energy, oh, angle, dipole
+
+
+# Collect results
+rows = []
+for method in METHODS:
+    print(f"Running {method} ...", end=" ", flush=True)
+    try:
+        e, oh, ang, dip = analyze_water(method)
+        rows.append((method, e, oh, ang, dip))
+        print("done")
+    except Exception as exc:
+        rows.append((method, None, None, None, None))
+        print(f"FAILED ({exc})")
+
+# Print comparison table
+header = f"{'Method':<8} {'Energy(eV)':>12} {'O-H(Å)':>10} {'ΔO-H':>10} {'Angle(°)':>10} {'ΔAngle':>10} {'Dipole(D)':>12} {'ΔDipole':>10}"
+sep = "-" * len(header)
+
+print()
+print("=" * len(header))
+print("MOPAC Hamiltonian Comparison for H2O (experimental references)")
+print(f"  O-H = {EXP_OH} Å,  Angle = {EXP_ANGLE}°,  Dipole = {EXP_DIPOLE} D")
+print("=" * len(header))
+print(header)
+print(sep)
+
+for method, e, oh, ang, dip in rows:
+    if e is None:
+        print(f"{method:<8} {'calculation failed':>12}")
+        continue
+    print(f"{method:<8} {e:>12.4f} {oh:>10.4f} {oh-EXP_OH:>+10.4f} "
+          f"{ang:>10.2f} {ang-EXP_ANGLE:>+10.2f} "
+          f"{dip:>12.4f} {dip-EXP_DIPOLE:>+10.4f}")
+
+print("=" * len(header))

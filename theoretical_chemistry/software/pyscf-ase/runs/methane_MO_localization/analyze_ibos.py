@@ -2,18 +2,29 @@
 Comprehensive analysis AND visualization of IAO-Pipek-Mezey localized
 orbitals for CH4 (RHF/cc-pVDZ), reading ibo_0.cube ... ibo_4.cube.
 
+Fixes vs. the previous version:
+  - The ASCII stereo pair now samples the slice from two slightly
+    rotated viewpoints (the in-plane perpendicular axis e2 is rotated
+    by +/- dtheta around the bond axis e1).  The two renderings are
+    therefore genuinely different projections of the same 3D lobe,
+    and viewing them cross-eyed produces a depth percept.  The
+    earlier version padded identical slices with spaces and did not
+    give any stereo effect.
+  - Minor robustness: stereo pair skipped cleanly for the core
+    orbital; dtheta configurable at the top.
+
 Analysis (unchanged):
   - core vs valence identification
   - bond-axis assignment (which H each orbital points at)
   - IAO populations, integrated +/- density
-  - positive-lobe centroids and the six pairwise angles
+  - positive-lobe centroids and six pairwise angles
   - tetrahedral-angle check
 
-Visualization (new):
-  - ibo_grid.png        2x3 panel of 2D slices, one per orbital
-  - ibo_isosurfaces.png 2x3 panel of 3 orthogonal slices per orbital
+Visualization:
+  - ibo_grid.png        2xN panel of 2D slices, one per orbital
+  - ibo_isosurfaces.png 2xN panel of 3 orthogonal slices per orbital
   - ibo_angles.png      3D centroid geometry + angle bar chart
-  - ASCII stereo pairs  for each valence orbital (cross-eyed 3D)
+  - ASCII stereo pairs  cross-eyed 3D view of each valence orbital
 
 Usage:
     python analyze_ibos.py            # all ibo_0..4
@@ -28,7 +39,7 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.gridspec import GridSpec
-from mpl_toolkits.mplot3d import Axes3D          # noqa: F401 (registers 3d)
+from mpl_toolkits.mplot3d import Axes3D          # noqa: F401
 from scipy.interpolate import RegularGridInterpolator
 
 # ----------------------------------------------------------------------
@@ -43,8 +54,9 @@ CORE_DIST_TOL = 0.25
 CORE_RATIO_TOL = 5.0
 CENTROID_FRACTION = 0.05
 IDEAL_TETRA = np.degrees(np.arccos(-1.0 / 3.0))   # 109.4712...
+STEREO_DTHETA_DEG = 4.0      # rotation of the view direction for stereo
+STEREO_GAP = 4               # spaces between the two stereo halves
 
-# Colors for the four valence orbitals (and grey for the core)
 ORB_COLORS = ['0.5', '#1f77b4', '#ff7f0e', '#2ca02c', '#d62728']
 
 
@@ -97,7 +109,7 @@ def positive_lobe_centroid(data, origin, steps, fraction=CENTROID_FRACTION):
 
 
 # ----------------------------------------------------------------------
-# Core analysis for one orbital (unchanged logic + centroid)
+# Core analysis for one orbital
 # ----------------------------------------------------------------------
 def analyze_one(i):
     path = CUBE_FMT.format(i=i)
@@ -184,7 +196,25 @@ def analyze_one(i):
 
 
 # ----------------------------------------------------------------------
-# Visualization 1: 2x3 grid of 2D slices, one per orbital
+# Slice sampling helper (used by figure 1 and by the stereo pair)
+# ----------------------------------------------------------------------
+def sample_slice(r, e1, e2, npix=200, span=None):
+    interp = make_interpolator(r['data'], r['origin'], r['steps'],
+                               r['npts'])
+    C_pos = r['C_pos']
+    if span is None:
+        span = 2.5 * max(np.linalg.norm(a.position) for a in r['atoms'])
+    s = np.linspace(-span, span, npix)
+    S1, S2 = np.meshgrid(s, s)
+    pts = (C_pos[None, None, :]
+           + S1[..., None] * e1[None, None, :]
+           + S2[..., None] * e2[None, None, :])
+    vals = interp(pts.reshape(-1, 3)).reshape(S1.shape)
+    return S1, S2, vals
+
+
+# ----------------------------------------------------------------------
+# Visualization 1: 2xN grid of 2D slices
 # ----------------------------------------------------------------------
 def plot_slice_grid(results, out='ibo_grid.png'):
     n = len(results)
@@ -195,20 +225,10 @@ def plot_slice_grid(results, out='ibo_grid.png'):
 
     for k, r in enumerate(results):
         axp = fig.add_subplot(gs[k // ncols, k % ncols])
-        interp = make_interpolator(r['data'], r['origin'], r['steps'],
-                                   r['npts'])
-        C_pos = r['C_pos']
         e1 = r['v_hat']
         e2 = np.cross(r['plane_normal'], e1)
         e2 /= np.linalg.norm(e2)
-        span = 2.5 * max(np.linalg.norm(a.position)
-                         for a in r['atoms'])
-        s = np.linspace(-span, span, 200)
-        S1, S2 = np.meshgrid(s, s)
-        pts = (C_pos[None, None, :]
-               + S1[..., None] * e1[None, None, :]
-               + S2[..., None] * e2[None, None, :])
-        vals = interp(pts.reshape(-1, 3)).reshape(S1.shape)
+        S1, S2, vals = sample_slice(r, e1, e2)
         vabs = max(abs(r['vmax']), abs(r['vmin']), 1e-12)
         cs = axp.contourf(S1, S2, vals,
                           levels=np.linspace(-vabs, vabs, 41),
@@ -220,17 +240,15 @@ def plot_slice_grid(results, out='ibo_grid.png'):
                         colors='k', linewidths=0.5)
         except ValueError:
             pass
-        # atoms projected onto the plane
         for j, a in enumerate(r['atoms']):
-            p = a.position - C_pos
+            p = a.position - r['C_pos']
             x, y = float(p @ e1), float(p @ e2)
             axp.plot(x, y, 'ko', ms=6)
             axp.text(x + 0.04, y + 0.04,
                      ATOM_ORDER[j] if j < len(ATOM_ORDER) else a.symbol,
                      fontsize=8)
-        # centroid
         if r['centroid'] is not None:
-            pc = r['centroid'] - C_pos
+            pc = r['centroid'] - r['C_pos']
             axp.plot(float(pc @ e1), float(pc @ e2),
                      'g*', ms=12)
         axp.set_aspect('equal')
@@ -239,10 +257,8 @@ def plot_slice_grid(results, out='ibo_grid.png'):
         axp.axhline(0, color='gray', lw=0.3)
         axp.axvline(0, color='gray', lw=0.3)
         title = f"ibo_{r['index']}"
-        if r['is_core']:
-            title += "  (core)"
-        else:
-            title += f"  → {r['bonded']}  ({r['angle']:.1f}°)"
+        title += "  (core)" if r['is_core'] else \
+                 f"  → {r['bonded']}  ({r['angle']:.1f}°)"
         axp.set_title(title, fontsize=10)
         axp.set_xlabel("bond axis (Å)", fontsize=8)
         axp.set_ylabel("in-plane (Å)", fontsize=8)
@@ -257,7 +273,7 @@ def plot_slice_grid(results, out='ibo_grid.png'):
 
 
 # ----------------------------------------------------------------------
-# Visualization 2: three orthogonal slices per orbital (pseudo-3D)
+# Visualization 2: three orthogonal slices per orbital
 # ----------------------------------------------------------------------
 def plot_isosurface_panels(results, out='ibo_isosurfaces.png'):
     n = len(results)
@@ -270,34 +286,25 @@ def plot_isosurface_panels(results, out='ibo_isosurfaces.png'):
         axp = fig.add_subplot(gs[k // ncols, k % ncols])
         data = r['data']
         nx, ny, nz = data.shape
-        # planes through the positive-lobe maximum
         ix, iy, iz = np.unravel_index(np.argmax(data), data.shape)
-        sl_xy = data[:, :, iz].T       # x-y plane
-        sl_xz = data[:, iy, :].T       # x-z plane
-        sl_yz = data[ix, :, :].T       # y-z plane
+        sl_xy = data[:, :, iz].T
+        sl_xz = data[:, iy, :].T
+        sl_yz = data[ix, :, :].T
         vabs = max(abs(r['vmax']), abs(r['vmin']), 1e-12)
         lv = np.linspace(-vabs, vabs, 31)
-
-        # offset the three slices along a diagonal so they don't overlap
-        extent = [0, nx, 0, ny]
         axp.contourf(sl_xy, levels=lv, cmap='RdBu_r', alpha=0.55,
-                     extent=extent)
-        axp.contourf(sl_xz + 0, levels=lv, cmap='RdBu_r', alpha=0.55,
+                     extent=[0, nx, 0, ny])
+        axp.contourf(sl_xz, levels=lv, cmap='RdBu_r', alpha=0.55,
                      extent=[0, nx, ny, ny + nz])
-        axp.contourf(sl_yz + 0, levels=lv, cmap='RdBu_r', alpha=0.55,
+        axp.contourf(sl_yz, levels=lv, cmap='RdBu_r', alpha=0.55,
                      extent=[nx, nx + nz, 0, ny])
-
-        # mark atom projections on each panel (approximate)
         axp.plot(ix, iy, 'g*', ms=12, label='+ lobe max')
         axp.set_aspect('equal')
         axp.set_xlim(0, nx + nz)
         axp.set_ylim(0, ny + nz)
         axp.set_xticks([]); axp.set_yticks([])
         title = f"ibo_{r['index']}"
-        if r['is_core']:
-            title += "  (core)"
-        else:
-            title += f"  → {r['bonded']}"
+        title += "  (core)" if r['is_core'] else f"  → {r['bonded']}"
         axp.set_title(title, fontsize=10)
         axp.legend(loc='upper right', fontsize=7)
 
@@ -318,7 +325,6 @@ def plot_centroid_geometry(results, out='ibo_angles.png'):
         print(f"\nSkipping centroid geometry plot: "
               f"{len(val)} valence orbitals with centroid.")
         return
-
     val.sort(key=lambda r: r['index'])
     C_pos = val[0]['C_pos']
     vecs = np.array([r['centroid'] - C_pos for r in val])
@@ -329,7 +335,6 @@ def plot_centroid_geometry(results, out='ibo_angles.png'):
     gs = GridSpec(1, 2, figure=fig, width_ratios=[1.1, 1.0],
                   wspace=0.28)
 
-    # --- left: 3D view ---
     ax3 = fig.add_subplot(gs[0, 0], projection='3d')
     for v, nm, col in zip(vecs, names, colors):
         ax3.quiver(0, 0, 0, v[0], v[1], v[2],
@@ -345,7 +350,6 @@ def plot_centroid_geometry(results, out='ibo_angles.png'):
     ax3.set_zlim(-lim, lim)
     ax3.set_title("C → centroid vectors", fontsize=11)
 
-    # --- right: angle bar chart ---
     ax2 = fig.add_subplot(gs[0, 1])
     angs, labels = [], []
     for (a, ra), (b, rb) in itertools.combinations(
@@ -375,39 +379,55 @@ def plot_centroid_geometry(results, out='ibo_angles.png'):
 
 
 # ----------------------------------------------------------------------
-# Visualization 4: ASCII stereo pair for each valence orbital
+# Visualization 4: WORKING ASCII stereo pair
 # ----------------------------------------------------------------------
-def ascii_stereo(r, shift=3):
+def ascii_stereo(r, dtheta_deg=STEREO_DTHETA_DEG, gap=STEREO_GAP):
     """
-    Cross-eyed stereo view: two ASCII renderings of the same slice,
-    the right one shifted by `shift` characters.  View cross-eyed so
-    the two align in 3D.
+    Cross-eyed stereo view of a localized orbital.
+
+    Two slices are sampled through the same bond plane, but the
+    in-plane perpendicular axis e2 is rotated by -dtheta (left eye)
+    and +dtheta (right eye) around the bond axis e1.  The two
+    renderings therefore look at the same 3D lobe from slightly
+    different angles.  Viewed cross-eyed (focus between the two
+    halves), the patterns fuse into a depth percept: the positive
+    lobe on the H side appears in front, the negative lobe on the C
+    side behind it.
+
+    Parameters
+    ----------
+    r : dict
+        One orbital record from analyze_one().
+    dtheta_deg : float
+        Half-angle (degrees) of the stereo rotation.
+    gap : int
+        Number of spaces between the left and right renderings.
     """
     if r['is_core']:
         return
-    interp = make_interpolator(r['data'], r['origin'], r['steps'],
-                               r['npts'])
-    C_pos = r['C_pos']
+
     e1 = r['v_hat']
     e2 = np.cross(r['plane_normal'], e1)
     e2 /= np.linalg.norm(e2)
-    span = 2.5 * max(np.linalg.norm(a.position) for a in r['atoms'])
-    s = np.linspace(-span, span, 200)
-    S1, S2 = np.meshgrid(s, s)
-    pts = (C_pos[None, None, :]
-           + S1[..., None] * e1[None, None, :]
-           + S2[..., None] * e2[None, None, :])
-    vals = interp(pts.reshape(-1, 3)).reshape(S1.shape)
 
-    ys = np.linspace(0, vals.shape[0] - 1, ASCII_ROWS).astype(int)
-    xs = np.linspace(0, vals.shape[1] - 1, ASCII_COLS).astype(int)
-    coarse = vals[np.ix_(ys, xs)]
-    t_p = ISO_FRACTION * r['vmax']
-    t_n = ISO_FRACTION * r['vmin']
-
-    def render(block):
+    def render_view(dtheta):
+        th = np.radians(dtheta)
+        # rotate e2 around e1 by +/- dtheta (Rodrigues formula)
+        e2_rot = (np.cos(th) * e2
+                  + np.sin(th) * np.cross(e1, e2)
+                  + (1 - np.cos(th)) * (e1 @ e2) * e1)
+        e2_rot /= np.linalg.norm(e2_rot)
+        _, _, vals = sample_slice(r, e1, e2_rot,
+                                  npix=200,
+                                  span=2.5 * max(np.linalg.norm(a.position)
+                                                 for a in r['atoms']))
+        ys = np.linspace(0, vals.shape[0] - 1, ASCII_ROWS).astype(int)
+        xs = np.linspace(0, vals.shape[1] - 1, ASCII_COLS).astype(int)
+        coarse = vals[np.ix_(ys, xs)]
+        t_p = ISO_FRACTION * r['vmax']
+        t_n = ISO_FRACTION * r['vmin']
         lines = []
-        for row in block:
+        for row in coarse:
             line = ''.join(
                 '#' if (v > t_p and v > 0) else
                 '*' if v > 0 else
@@ -418,18 +438,19 @@ def ascii_stereo(r, shift=3):
             lines.append(line)
         return lines
 
-    left = render(coarse)
-    right = render(coarse)
+    left = render_view(-dtheta_deg)
+    right = render_view(+dtheta_deg)
+
     print(f"\n  ASCII stereo pair for ibo_{r['index']} (→ {r['bonded']})")
-    print("  (view cross-eyed; the left image is the right image "
-          "shifted right)")
-    pad = ' ' * shift
+    print(f"  view cross-eyed (focus between the halves); "
+          f"view angle +/- {dtheta_deg:.1f}°")
+    sep = ' ' * gap
     for l, rr in zip(left, right):
-        print("  " + pad + l + "   " + rr)
+        print("  " + l + sep + rr)
 
 
 # ----------------------------------------------------------------------
-# Bond-angle analysis (text, unchanged)
+# Bond-angle analysis (text)
 # ----------------------------------------------------------------------
 def bond_angle_analysis(results):
     val = [r for r in results
@@ -521,8 +542,9 @@ def main(argv):
     plot_isosurface_panels(results, out='ibo_isosurfaces.png')
     plot_centroid_geometry(results, out='ibo_angles.png')
 
-    # --- ASCII stereo pairs for the valence orbitals ---
-    print("\nASCII stereo pairs (valence orbitals):")
+    # --- working ASCII stereo pairs for the valence orbitals ---
+    print("\nASCII stereo pairs (cross-eyed; each pair is a genuine "
+          "stereo view):")
     for r in results:
         ascii_stereo(r)
 

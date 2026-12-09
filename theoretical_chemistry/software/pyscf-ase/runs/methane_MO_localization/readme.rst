@@ -3,6 +3,9 @@ CH4 MO Localization
 
 python ch4_rhf_pipekmezey.py  > ch4_rhf_pipekmezey.py_logfile
 
+analyze
+-------
+python analyze_ibos.py > analyze_ibos.py_logfile
 
 display
 -------

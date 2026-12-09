@@ -8,8 +8,15 @@ Layout: one row per orbital, three columns:
   col 1 : 2D slice through the bond plane (filled contour)
   col 2 : three orthogonal slices (x-y, x-z, y-z through + lobe max)
   col 3 : side view along the bond axis (looking down C->H)
-Each row is annotated with the orbital index, bonded atom, bond-axis
-angle, vmax/vmin, and centroid distance.
+
+Fix vs. the previous version:
+  - The plane normal in analyze() is now guarded.  When the cross
+    product v x u is (near-)zero -- which happens for the core orbital
+    (v ~ 0 because the lobe maximum sits on C) and can happen for a
+    valence orbital if the grid makes v and u nearly collinear -- the
+    code falls back to a normal perpendicular to v.  This removes the
+    "invalid value encountered in divide" RuntimeWarning and gives
+    every orbital a well-defined bond-plane slice.
 
 Reads ibo_0.cube ... ibo_4.cube from the current directory.
 
@@ -79,6 +86,18 @@ def positive_lobe_centroid(data, origin, steps):
     return c, float(w.sum())
 
 
+def fallback_normal(v_hat):
+    """Return a unit vector perpendicular to v_hat."""
+    tmp = np.array([1.0, 0.0, 0.0])
+    if abs(v_hat @ tmp) > 0.9:
+        tmp = np.array([0.0, 1.0, 0.0])
+    n = np.cross(v_hat, tmp)
+    n_norm = np.linalg.norm(n)
+    if n_norm < 1e-12:
+        return np.array([0.0, 0.0, 1.0])
+    return n / n_norm
+
+
 def analyze(i):
     path = CUBE_FMT.format(i=i)
     data, atoms, origin, steps, npts = read_cube_full(path)
@@ -91,22 +110,32 @@ def analyze(i):
 
     if is_core:
         bonded_k, bonded, ang = 0, 'C (core)', float('nan')
+        # For the core orbital any plane through C is fine; use xy plane.
         v_hat = np.array([1.0, 0.0, 0.0])
-        n = np.array([0.0, 0.0, 1.0])
+        n = fallback_normal(v_hat)
     else:
         v = pos_xyz - C_pos
-        v_hat = v / np.linalg.norm(v)
+        v_norm = np.linalg.norm(v)
+        v_hat = v / v_norm if v_norm > 1e-12 else np.array([1.0, 0.0, 0.0])
         angles = []
         for k in range(1, len(atoms)):
             u = atoms[k].position - C_pos
-            u /= np.linalg.norm(u)
-            angles.append((k, np.degrees(np.arccos(np.clip(v_hat @ u, -1, 1)))))
+            u_hat = u / np.linalg.norm(u)
+            angles.append((k, np.degrees(
+                np.arccos(np.clip(v_hat @ u_hat, -1, 1)))))
         angles.sort(key=lambda x: x[1])
         bonded_k, ang = angles[0]
         bonded = ATOM_ORDER[bonded_k]
+
+        # Plane normal = (lobe direction) x (C->H bond direction).
+        # Guard against a near-zero cross product.
         u = atoms[bonded_k].position - C_pos
         n = np.cross(v, u)
-        n /= np.linalg.norm(n)
+        n_norm = np.linalg.norm(n)
+        if n_norm < 1e-8:
+            n = fallback_normal(v_hat)
+        else:
+            n = n / n_norm
 
     centroid, _ = positive_lobe_centroid(data, origin, steps)
     return dict(index=i, path=path, data=data, atoms=atoms,
@@ -133,7 +162,11 @@ def sample_slice(r, e1, e2, npix=200):
 def draw_bond_plane(axp, r):
     e1 = r['v_hat']
     e2 = np.cross(r['plane_normal'], e1)
-    e2 /= np.linalg.norm(e2)
+    e2_norm = np.linalg.norm(e2)
+    if e2_norm < 1e-8:
+        e2 = fallback_normal(e1)
+    else:
+        e2 = e2 / e2_norm
     S1, S2, vals = sample_slice(r, e1, e2)
     vabs = max(abs(r['vmax']), abs(r['vmin']), 1e-12)
     cs = axp.contourf(S1, S2, vals,
@@ -182,12 +215,22 @@ def draw_three_slices(axp, r):
 def draw_axial_view(axp, r):
     """View down the bond axis (looking from C toward H)."""
     e1 = r['v_hat']
-    # pick two perpendicular axes
     tmp = np.array([1.0, 0.0, 0.0])
     if abs(e1 @ tmp) > 0.9:
         tmp = np.array([0.0, 1.0, 0.0])
-    e2 = np.cross(e1, tmp); e2 /= np.linalg.norm(e2)
-    e3 = np.cross(e1, e2); e3 /= np.linalg.norm(e3)
+    e2 = np.cross(e1, tmp)
+    e2_norm = np.linalg.norm(e2)
+    if e2_norm < 1e-12:
+        e2 = np.array([0.0, 1.0, 0.0])
+    else:
+        e2 = e2 / e2_norm
+    e3 = np.cross(e1, e2)
+    e3_norm = np.linalg.norm(e3)
+    if e3_norm < 1e-12:
+        e3 = np.array([0.0, 0.0, 1.0])
+    else:
+        e3 = e3 / e3_norm
+
     S1, S2, vals = sample_slice(r, e2, e3, npix=200)
     vabs = max(abs(r['vmax']), abs(r['vmin']), 1e-12)
     axp.contourf(S1, S2, vals,

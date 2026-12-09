@@ -2,18 +2,19 @@
 View and manipulate all localized orbitals (ibo_0 ... ibo_4) at once
 in a single interactive Mayavi scene.
 
-Features:
-  - loads every ibo_*.cube file and draws its positive and negative
-    isosurfaces in one scene
-  - each orbital gets its own colour (grey for the core, four distinct
-    colours for the valence orbitals)
-  - a small control panel lets you toggle each orbital on/off, change
-    the isovalue, and reset the camera
-  - the atoms are drawn as small spheres so you can orient yourself
+Fixes vs. the previous version:
+  - The isovalue slider now updates the contour levels through the
+    nested contour component of the IsoSurface:
+        pos_surf.contour.contours = [iso * vmax]
+    instead of the non-existent pos_surf.contours attribute, which
+    raised TraitError on every slider movement.
+  - Grid spacing and origin are read from the cube header, so the
+    isosurfaces line up with the atoms even if the cube box changes.
+  - The positive and negative surfaces are stored together with the
+    source and are updated atomically.
 
 Requires:
     conda install -c conda-forge mayavi
-    (or pip install mayavi, if VTK is already present)
 
 Usage:
     python view_ibos_3d.py
@@ -22,7 +23,6 @@ Usage:
 """
 
 import argparse
-import glob
 import os
 import sys
 
@@ -33,7 +33,7 @@ from mayavi import mlab
 from mayavi.core.ui.api import MayaviScene, MlabSceneModel, SceneEditor
 from traits.api import (HasTraits, Instance, Range, Bool, Button,
                         on_trait_change)
-from traitsui.api import View, Item, Group, HGroup, VGroup
+from traitsui.api import View, Item, HGroup, VGroup
 
 # ----------------------------------------------------------------------
 # Configuration
@@ -47,13 +47,12 @@ ELEMENT_COLOR = {
 }
 ELEMENT_RADIUS = {'H': 0.20, 'C': 0.35, 'N': 0.35, 'O': 0.35}
 
-# positive / negative lobe colours per orbital index
 POS_COLORS = {
-    0: (0.60, 0.60, 0.60),   # core: grey
-    1: (0.12, 0.47, 0.71),   # blue
-    2: (1.00, 0.50, 0.05),   # orange
-    3: (0.17, 0.63, 0.17),   # green
-    4: (0.84, 0.15, 0.16),   # red
+    0: (0.60, 0.60, 0.60),
+    1: (0.12, 0.47, 0.71),
+    2: (1.00, 0.50, 0.05),
+    3: (0.17, 0.63, 0.17),
+    4: (0.84, 0.15, 0.16),
 }
 NEG_COLORS = {
     0: (0.40, 0.40, 0.40),
@@ -65,23 +64,36 @@ NEG_COLORS = {
 
 
 # ----------------------------------------------------------------------
-# Data loading
+# Cube loading (header included so we can set spacing/origin correctly)
 # ----------------------------------------------------------------------
 def load_cube(path):
-    """Return (data, atoms) from a cube file."""
+    """
+    Return (data, atoms, origin, steps, npts).
+    origin : (3,) Å
+    steps  : (3, 3) Å -- diagonal for orthogonal cube grids
+    npts   : (3,) int
+    """
     data, atoms = read_cube_data(path)
-    return data, atoms
+    with open(path) as f:
+        f.readline(); f.readline()
+        line = f.readline().split()
+        origin = np.array([float(x) for x in line[1:4]])
+        npts, steps = [], []
+        for _ in range(3):
+            l = f.readline().split()
+            npts.append(int(l[0]))
+            steps.append([float(x) for x in l[1:4]])
+    return data, atoms, origin, np.array(steps), np.array(npts)
 
 
 # ----------------------------------------------------------------------
-# The Mayavi scene model
+# Mayavi viewer
 # ----------------------------------------------------------------------
 class OrbitalViewer(HasTraits):
     scene = Instance(MlabSceneModel, ())
 
     iso = Range(0.005, 0.30, 0.03, desc='isovalue (fraction of vmax)')
 
-    # one bool per orbital index 0..4
     show0 = Bool(True, label='ibo_0 (core)')
     show1 = Bool(True, label='ibo_1')
     show2 = Bool(True, label='ibo_2')
@@ -117,11 +129,11 @@ class OrbitalViewer(HasTraits):
     # ------------------------------------------------------------------
     def __init__(self, cubes, atoms, **kw):
         super().__init__(**kw)
-        self._cubes = cubes
+        self._cubes = cubes          # idx -> (data, origin, steps, npts)
         self._atoms = atoms
-        self._pos_surfs = {}
-        self._neg_surfs = {}
-        self._atom_glyphs = None
+        self._pos = {}               # idx -> (src, iso_surface)
+        self._neg = {}               # idx -> (src, iso_surface)
+        self._initial_iso = self.iso
 
     # ------------------------------------------------------------------
     @on_trait_change('scene.activated')
@@ -130,8 +142,8 @@ class OrbitalViewer(HasTraits):
         self.scene.foreground = (0.0, 0.0, 0.0)
 
         self._draw_atoms()
-        for i, data in self._cubes.items():
-            self._draw_orbital(i, data)
+        for i, payload in self._cubes.items():
+            self._draw_orbital(i, payload)
 
         mlab.view(azimuth=45, elevation=65, distance=9,
                   focalpoint=(0.0, 0.0, 0.0))
@@ -154,42 +166,44 @@ class OrbitalViewer(HasTraits):
                         label, scale=0.25, color=(0, 0, 0))
 
     # ------------------------------------------------------------------
-    def _draw_orbital(self, i, data):
+    def _draw_orbital(self, i, payload):
+        data, origin, steps, npts = payload
         vmax = float(data.max())
         vmin = float(data.min())
-        pos_level = self.iso * vmax
-        neg_level = self.iso * vmin
 
-        pos_src = mlab.pipeline.scalar_field(data)
-        pos_src.spacing = (0.106, 0.106, 0.106)   # adjust if cube header differs
-        pos_src.origin = (-4.1888, -4.1888, -4.1888)
-        pos_surf = mlab.pipeline.iso_surface(
-            pos_src, contours=[pos_level],
-            color=POS_COLORS.get(i, (0.2, 0.4, 0.9)),
-            opacity=0.45,
-            name=f'ibo_{i}_pos',
-        )
-        self._pos_surfs[i] = (pos_src, pos_surf)
+        # Cube grids from PySCF are orthogonal, so the spacing is the
+        # diagonal of the steps matrix.
+        spacing = (steps[0, 0], steps[1, 1], steps[2, 2])
 
-        neg_src = mlab.pipeline.scalar_field(data)
-        neg_src.spacing = (0.106, 0.106, 0.106)
-        neg_src.origin = (-4.1888, -4.1888, -4.1888)
-        neg_surf = mlab.pipeline.iso_surface(
-            neg_src, contours=[neg_level],
-            color=NEG_COLORS.get(i, (0.1, 0.2, 0.5)),
-            opacity=0.35,
-            name=f'ibo_{i}_neg',
+        def make_surface(level, color, opacity, name):
+            src = mlab.pipeline.scalar_field(data)
+            src.spacing = spacing
+            src.origin = tuple(origin)
+            surf = mlab.pipeline.iso_surface(
+                src, contours=[level],
+                color=color, opacity=opacity, name=name,
+            )
+            return src, surf
+
+        pos_src, pos_surf = make_surface(
+            self.iso * vmax,
+            POS_COLORS.get(i, (0.2, 0.4, 0.9)),
+            0.45, f'ibo_{i}_pos',
         )
-        self._neg_surfs[i] = (neg_src, neg_surf)
+        neg_src, neg_surf = make_surface(
+            self.iso * vmin,
+            NEG_COLORS.get(i, (0.1, 0.2, 0.5)),
+            0.35, f'ibo_{i}_neg',
+        )
+        self._pos[i] = (pos_src, pos_surf)
+        self._neg[i] = (neg_src, neg_surf)
 
     # ------------------------------------------------------------------
     def _sync_visibility(self):
         flags = [self.show0, self.show1, self.show2, self.show3, self.show4]
-        for i in range(5):
-            if i not in self._pos_surfs:
-                continue
+        for i in self._pos:
             visible = flags[i]
-            for src, surf in (self._pos_surfs[i], self._neg_surfs[i]):
+            for src, surf in (self._pos[i], self._neg[i]):
                 src.visible = visible
                 surf.visible = visible
 
@@ -201,13 +215,15 @@ class OrbitalViewer(HasTraits):
     # ------------------------------------------------------------------
     @on_trait_change('iso')
     def _on_iso_change(self):
-        for i, (pos_src, pos_surf) in self._pos_surfs.items():
-            data = self._cubes[i]
+        # The contour levels live on the nested `contour` component of
+        # the IsoSurface, not directly on the IsoSurface itself.
+        for i, (pos_src, pos_surf) in self._pos.items():
+            data, _, _, _ = self._cubes[i]
             vmax = float(data.max())
             vmin = float(data.min())
-            pos_surf.contours = [self.iso * vmax]
-            neg_src, neg_surf = self._neg_surfs[i]
-            neg_surf.contours = [self.iso * vmin]
+            pos_surf.contour.contours = [self.iso * vmax]
+            neg_src, neg_surf = self._neg[i]
+            neg_surf.contour.contours = [self.iso * vmin]
 
     # ------------------------------------------------------------------
     @on_trait_change('reset')
@@ -227,10 +243,8 @@ def main(argv=None):
                    help='initial isovalue as a fraction of vmax (default 0.03)')
     args = p.parse_args(argv)
 
-    if args.cubes is None:
-        cubes_paths = [f'ibo_{i}.cube' for i in range(5)]
-    else:
-        cubes_paths = args.cubes
+    cubes_paths = args.cubes if args.cubes is not None \
+        else [f'ibo_{i}.cube' for i in range(5)]
 
     cubes = {}
     atoms_ref = None
@@ -238,20 +252,18 @@ def main(argv=None):
         if not os.path.exists(path):
             print(f"  !! {path} not found, skipping")
             continue
-        data, atoms = load_cube(path)
-        # infer index from filename if possible
-        idx = k
+        data, atoms, origin, steps, npts = load_cube(path)
         try:
-            idx = int(os.path.basename(path).replace('ibo_', '')
-                      .replace('.cube', ''))
+            idx = int(os.path.basename(path)
+                      .replace('ibo_', '').replace('.cube', ''))
         except ValueError:
-            pass
-        cubes[idx] = data
+            idx = k
+        cubes[idx] = (data, origin, steps, npts)
         if atoms_ref is None:
             atoms_ref = atoms
-        print(f"  loaded {path}  (idx {idx}, "
-              f"data {data.shape}, "
-              f"min/max {data.min():+.4f}/{data.max():+.4f})")
+        print(f"  loaded {path}  (idx {idx}, data {data.shape}, "
+              f"origin {np.round(origin, 3)}, "
+              f"spacing {np.round(np.diag(steps), 3)})")
 
     if not cubes:
         sys.exit("No cube files loaded.")

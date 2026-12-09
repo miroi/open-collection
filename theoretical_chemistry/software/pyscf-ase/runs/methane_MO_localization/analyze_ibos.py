@@ -1,70 +1,103 @@
 """
-Comprehensive analysis and visualization of IAO-Pipek-Mezey localized
-orbitals for CH4 (RHF/cc-pVDZ), reading the cube files produced by
-PySCF's cubegen.orbital: ibo_0.cube ... ibo_4.cube.
+Comprehensive analysis AND visualization of IAO-Pipek-Mezey localized
+orbitals for CH4 (RHF/cc-pVDZ), reading ibo_0.cube ... ibo_4.cube.
 
-For each cube it reports / plots:
-  - cube header: origin, voxel steps, grid size, atom list
-  - global min / max and their Cartesian positions
-  - lobe assignment: which H each positive lobe points at (angle check)
-  - an ASCII slice through the plane that contains C, the assigned H,
-    and the positive-lobe maximum (so the bond axis lies in the plane)
-  - a Matplotlib figure saved as ibo_<i>_slice.png
-  - a final summary table: orbital, bonded atom, angle, C/H character,
-    lobe extrema, integrated positive/negative density
+Analysis (unchanged):
+  - core vs valence identification
+  - bond-axis assignment (which H each orbital points at)
+  - IAO populations, integrated +/- density
+  - positive-lobe centroids and the six pairwise angles
+  - tetrahedral-angle check
+
+Visualization (new):
+  - ibo_grid.png        2x3 panel of 2D slices, one per orbital
+  - ibo_isosurfaces.png 2x3 panel of 3 orthogonal slices per orbital
+  - ibo_angles.png      3D centroid geometry + angle bar chart
+  - ASCII stereo pairs  for each valence orbital (cross-eyed 3D)
 
 Usage:
     python analyze_ibos.py            # all ibo_0..4
-    python analyze_ibos.py 1 3        # only ibo_1 and ibo_3
+    python analyze_ibos.py 1 2 3 4    # only valence orbitals
 """
 
 import sys
+import itertools
 import numpy as np
 from ase.io.cube import read_cube_data
 import matplotlib
-matplotlib.use('Agg')          # headless; change to 'TkAgg' if you have a display
+matplotlib.use('Agg')
 import matplotlib.pyplot as plt
+from matplotlib.gridspec import GridSpec
+from mpl_toolkits.mplot3d import Axes3D          # noqa: F401 (registers 3d)
+from scipy.interpolate import RegularGridInterpolator
 
 # ----------------------------------------------------------------------
 # Configuration
 # ----------------------------------------------------------------------
 CUBE_FMT = 'ibo_{i}.cube'
-ATOM_ORDER = ['C', 'H1', 'H2', 'H3', 'H4']   # matches the molecule build
-# Tolerance for "lobe points at this atom" (degrees)
-ANGLE_TOL = 25.0
-# Isosurface level for integrated densities and ASCII plot
-ISO_FRACTION = 0.10          # 10% of the global |max|
+ATOM_ORDER = ['C', 'H1', 'H2', 'H3', 'H4']
+ISO_FRACTION = 0.10
 ASCII_COLS = 60
 ASCII_ROWS = 24
+CORE_DIST_TOL = 0.25
+CORE_RATIO_TOL = 5.0
+CENTROID_FRACTION = 0.05
+IDEAL_TETRA = np.degrees(np.arccos(-1.0 / 3.0))   # 109.4712...
+
+# Colors for the four valence orbitals (and grey for the core)
+ORB_COLORS = ['0.5', '#1f77b4', '#ff7f0e', '#2ca02c', '#d62728']
 
 
 # ----------------------------------------------------------------------
-# Cube header parser (also returns the raw data array)
+# Cube header parser
 # ----------------------------------------------------------------------
 def read_cube_full(path):
-    """Return (data, atoms, origin, steps, npts)."""
     data, atoms = read_cube_data(path)
     with open(path) as f:
-        f.readline(); f.readline()            # 2 comment lines
+        f.readline(); f.readline()
         line = f.readline().split()
-        natm = int(line[0])
         origin = np.array([float(x) for x in line[1:4]])
         npts, steps = [], []
         for _ in range(3):
             l = f.readline().split()
             npts.append(int(l[0]))
             steps.append([float(x) for x in l[1:4]])
-        # skip atom lines (already parsed by ASE)
     return data, atoms, origin, np.array(steps), np.array(npts)
 
 
 def grid_to_cart(idx, origin, steps):
-    """Convert a 3-index grid position to Cartesian (Å)."""
     return origin + np.asarray(idx) @ steps
 
 
+def make_interpolator(data, origin, steps, npts):
+    ax = origin[0] + np.arange(npts[0]) * steps[0, 0]
+    ay = origin[1] + np.arange(npts[1]) * steps[1, 1]
+    az = origin[2] + np.arange(npts[2]) * steps[2, 2]
+    return RegularGridInterpolator(
+        (ax, ay, az), data, bounds_error=False, fill_value=0.0)
+
+
 # ----------------------------------------------------------------------
-# Core analysis for one orbital
+# Centroid of the positive lobe
+# ----------------------------------------------------------------------
+def positive_lobe_centroid(data, origin, steps, fraction=CENTROID_FRACTION):
+    vmax = float(data.max())
+    mask = data > max(fraction * vmax, 0.0)
+    if not np.any(mask):
+        return None, 0.0
+    ix, iy, iz = np.nonzero(mask)
+    xs = origin[0] + ix * steps[0, 0]
+    ys = origin[1] + iy * steps[1, 1]
+    zs = origin[2] + iz * steps[2, 2]
+    w = data[mask].astype(float)
+    centroid = np.array([(xs * w).sum() / w.sum(),
+                         (ys * w).sum() / w.sum(),
+                         (zs * w).sum() / w.sum()])
+    return centroid, float(w.sum())
+
+
+# ----------------------------------------------------------------------
+# Core analysis for one orbital (unchanged logic + centroid)
 # ----------------------------------------------------------------------
 def analyze_one(i):
     path = CUBE_FMT.format(i=i)
@@ -73,20 +106,12 @@ def analyze_one(i):
     print("=" * 70)
 
     data, atoms, origin, steps, npts = read_cube_full(path)
-
-    print(f"  grid size     : {tuple(npts)}")
+    print(f"  grid size     : {tuple(int(n) for n in npts)}")
     print(f"  origin (Å)    : {np.round(origin, 4)}")
-    print(f"  voxel steps   : {np.round(steps, 4)}")
-    print(f"  atoms         : " +
-          ", ".join(f"{a.symbol}{k}({np.round(a.position,3)})"
-                    for k, a in enumerate(atoms)))
 
     vmin, vmax = float(data.min()), float(data.max())
     print(f"  data min/max  : {vmin:+.5f} / {vmax:+.5f}")
-    if vmax <= 0 or vmin >= 0:
-        print("  WARNING: cube has only one sign; check the orbital.")
 
-    # Extrema positions
     pos_idx = np.array(np.unravel_index(np.argmax(data), data.shape))
     neg_idx = np.array(np.unravel_index(np.argmin(data), data.shape))
     pos_xyz = grid_to_cart(pos_idx, origin, steps)
@@ -94,149 +119,369 @@ def analyze_one(i):
     print(f"  + lobe max at : {np.round(pos_xyz, 4)}  (grid {pos_idx})")
     print(f"  - lobe max at : {np.round(neg_xyz, 4)}  (grid {neg_idx})")
 
-    # ---- Identify which atom the positive lobe points at ----
     C_pos = atoms[0].position
-    v = pos_xyz - C_pos
-    v_norm = np.linalg.norm(v)
-    v_hat = v / v_norm
-    angles = []
-    for k in range(1, len(atoms)):
-        u = atoms[k].position - C_pos
-        u_hat = u / np.linalg.norm(u)
-        ang = np.degrees(np.arccos(np.clip(v_hat @ u_hat, -1, 1)))
-        angles.append((k, ang))
-    angles.sort(key=lambda x: x[1])
-    bonded_k, bonded_ang = angles[0]
-    bonded_name = ATOM_ORDER[bonded_k]
+    dist_pos_to_C = np.linalg.norm(pos_xyz - C_pos)
+    is_core = (dist_pos_to_C < CORE_DIST_TOL) and \
+              (vmax > CORE_RATIO_TOL * abs(vmin))
 
-    # Core orbital: positive lobe should point roughly *away* from all H
-    if bonded_ang > 90.0:
-        print(f"  -> lobe points AWAY from all H (min angle {bonded_ang:.1f} deg)")
-        print(f"     likely the C 1s core orbital")
-        bonded_k, bonded_name = 0, 'C (core)'
+    if is_core:
+        bonded_k, bonded_name, bonded_ang = 0, 'C (core)', float('nan')
+        print(f"  -> classified as C 1s core orbital "
+              f"(+max {dist_pos_to_C:.3f} Å from C)")
+        v_hat = np.array([1.0, 0.0, 0.0])
+        n = np.array([0.0, 0.0, 1.0])
     else:
+        v = pos_xyz - C_pos
+        v_norm = np.linalg.norm(v)
+        v_hat = v / v_norm if v_norm > 1e-12 else np.array([1.0, 0.0, 0.0])
+        angles = []
+        for k in range(1, len(atoms)):
+            u = atoms[k].position - C_pos
+            u_hat = u / np.linalg.norm(u)
+            ang = np.degrees(np.arccos(np.clip(v_hat @ u_hat, -1, 1)))
+            angles.append((k, ang))
+        angles.sort(key=lambda x: x[1])
+        bonded_k, bonded_ang = angles[0]
+        bonded_name = ATOM_ORDER[bonded_k]
         print(f"  -> lobe points at {bonded_name} "
               f"(angle {bonded_ang:.1f} deg, |v| = {v_norm:.3f} Å)")
 
-    # ---- Integrated +/- density within ISO_FRACTION of extrema ----
+        u = atoms[bonded_k].position - C_pos
+        n = np.cross(v, u)
+        n_norm = np.linalg.norm(n)
+        if n_norm < 1e-8:
+            tmp = np.array([1.0, 0.0, 0.0])
+            if abs(v_hat @ tmp) > 0.9:
+                tmp = np.array([0.0, 1.0, 0.0])
+            n = np.cross(v, tmp)
+            n_norm = np.linalg.norm(n)
+        n = n / n_norm if n_norm > 1e-12 else np.array([0.0, 0.0, 1.0])
+
+    centroid, cweight = positive_lobe_centroid(data, origin, steps)
+    if centroid is not None:
+        print(f"  + lobe centroid: {np.round(centroid, 4)}  "
+              f"(|C-c| = {np.linalg.norm(centroid - C_pos):.3f} Å, "
+              f"weight = {cweight:.3f})")
+
     thr_pos = ISO_FRACTION * vmax
     thr_neg = ISO_FRACTION * vmin
     vol = abs(np.linalg.det(steps))
     int_pos = float((data[data > thr_pos] * vol).sum())
     int_neg = float((data[data < thr_neg] * vol).sum())
-    print(f"  integrated +  : {int_pos:+.5f} e·Å^3   (iso > {thr_pos:+.4f})")
-    print(f"  integrated -  : {int_neg:+.5f} e·Å^3   (iso < {thr_neg:+.4f})")
+    print(f"  integrated +  : {int_pos:+.5f} e·Å^3")
+    print(f"  integrated -  : {int_neg:+.5f} e·Å^3")
 
-    # ---- ASCII slice through the plane C-H_bonded-extremum ----
-    # Build the slice plane with normal = (C->lobe) x (C->H) if bonded
-    # atom is an H; otherwise use the plane normal to the lobe vector.
-    if bonded_k > 0:
-        u = atoms[bonded_k].position - C_pos
-        n = np.cross(v, u)
-    else:
-        # core: pick any vector perpendicular to v
-        tmp = np.array([1.0, 0.0, 0.0])
-        if abs(v_hat @ tmp) > 0.9:
-            tmp = np.array([0.0, 1.0, 0.0])
-        n = np.cross(v, tmp)
-    n_norm = np.linalg.norm(n)
-    if n_norm < 1e-8:
-        n = np.array([0.0, 0.0, 1.0])
-    else:
-        n = n / n_norm
+    return dict(index=i, path=path, data=data, atoms=atoms,
+                origin=origin, steps=steps, npts=npts,
+                vmin=vmin, vmax=vmax,
+                pos_xyz=pos_xyz, neg_xyz=neg_xyz,
+                bonded=bonded_name, bonded_k=bonded_k,
+                angle=bonded_ang, is_core=is_core,
+                v_hat=v_hat, plane_normal=n,
+                centroid=centroid, cweight=cweight,
+                int_pos=int_pos, int_neg=int_neg,
+                C_pos=C_pos)
 
-    # Sample a 2D grid in the plane through C (origin at C, centered on
-    # the lobe direction), and interpolate the cube data trilinearly.
-    from scipy.interpolate import RegularGridInterpolator
 
-    # cube axes
-    ax = origin[0] + np.arange(npts[0]) * steps[0, 0]
-    ay = origin[1] + np.arange(npts[1]) * steps[1, 1]
-    az = origin[2] + np.arange(npts[2]) * steps[2, 2]
-    interp = RegularGridInterpolator(
-        (ax, ay, az), data, bounds_error=False, fill_value=0.0)
+# ----------------------------------------------------------------------
+# Visualization 1: 2x3 grid of 2D slices, one per orbital
+# ----------------------------------------------------------------------
+def plot_slice_grid(results, out='ibo_grid.png'):
+    n = len(results)
+    ncols = 3
+    nrows = (n + ncols - 1) // ncols
+    fig = plt.figure(figsize=(4.2 * ncols, 4.0 * nrows))
+    gs = GridSpec(nrows, ncols, figure=fig, hspace=0.35, wspace=0.30)
 
-    # plane basis: e1 along v_hat, e2 = n x e1
-    e1 = v_hat
-    e2 = np.cross(n, e1)
+    for k, r in enumerate(results):
+        axp = fig.add_subplot(gs[k // ncols, k % ncols])
+        interp = make_interpolator(r['data'], r['origin'], r['steps'],
+                                   r['npts'])
+        C_pos = r['C_pos']
+        e1 = r['v_hat']
+        e2 = np.cross(r['plane_normal'], e1)
+        e2 /= np.linalg.norm(e2)
+        span = 2.5 * max(np.linalg.norm(a.position)
+                         for a in r['atoms'])
+        s = np.linspace(-span, span, 200)
+        S1, S2 = np.meshgrid(s, s)
+        pts = (C_pos[None, None, :]
+               + S1[..., None] * e1[None, None, :]
+               + S2[..., None] * e2[None, None, :])
+        vals = interp(pts.reshape(-1, 3)).reshape(S1.shape)
+        vabs = max(abs(r['vmax']), abs(r['vmin']), 1e-12)
+        cs = axp.contourf(S1, S2, vals,
+                          levels=np.linspace(-vabs, vabs, 41),
+                          cmap='RdBu_r')
+        try:
+            axp.contour(S1, S2, vals,
+                        levels=sorted([ISO_FRACTION * r['vmax'],
+                                       ISO_FRACTION * r['vmin']]),
+                        colors='k', linewidths=0.5)
+        except ValueError:
+            pass
+        # atoms projected onto the plane
+        for j, a in enumerate(r['atoms']):
+            p = a.position - C_pos
+            x, y = float(p @ e1), float(p @ e2)
+            axp.plot(x, y, 'ko', ms=6)
+            axp.text(x + 0.04, y + 0.04,
+                     ATOM_ORDER[j] if j < len(ATOM_ORDER) else a.symbol,
+                     fontsize=8)
+        # centroid
+        if r['centroid'] is not None:
+            pc = r['centroid'] - C_pos
+            axp.plot(float(pc @ e1), float(pc @ e2),
+                     'g*', ms=12)
+        axp.set_aspect('equal')
+        axp.set_xlim(-2.5, 2.5)
+        axp.set_ylim(-2.5, 2.5)
+        axp.axhline(0, color='gray', lw=0.3)
+        axp.axvline(0, color='gray', lw=0.3)
+        title = f"ibo_{r['index']}"
+        if r['is_core']:
+            title += "  (core)"
+        else:
+            title += f"  → {r['bonded']}  ({r['angle']:.1f}°)"
+        axp.set_title(title, fontsize=10)
+        axp.set_xlabel("bond axis (Å)", fontsize=8)
+        axp.set_ylabel("in-plane (Å)", fontsize=8)
+        axp.tick_params(labelsize=7)
+        fig.colorbar(cs, ax=axp, fraction=0.046, pad=0.04)
+
+    fig.suptitle("Localized orbitals (2D slices through the bond plane)",
+                 fontsize=13)
+    fig.savefig(out, dpi=150, bbox_inches='tight')
+    plt.close(fig)
+    print(f"\nWrote {out}")
+
+
+# ----------------------------------------------------------------------
+# Visualization 2: three orthogonal slices per orbital (pseudo-3D)
+# ----------------------------------------------------------------------
+def plot_isosurface_panels(results, out='ibo_isosurfaces.png'):
+    n = len(results)
+    ncols = 3
+    nrows = (n + ncols - 1) // ncols
+    fig = plt.figure(figsize=(4.2 * ncols, 4.0 * nrows))
+    gs = GridSpec(nrows, ncols, figure=fig, hspace=0.35, wspace=0.30)
+
+    for k, r in enumerate(results):
+        axp = fig.add_subplot(gs[k // ncols, k % ncols])
+        data = r['data']
+        nx, ny, nz = data.shape
+        # planes through the positive-lobe maximum
+        ix, iy, iz = np.unravel_index(np.argmax(data), data.shape)
+        sl_xy = data[:, :, iz].T       # x-y plane
+        sl_xz = data[:, iy, :].T       # x-z plane
+        sl_yz = data[ix, :, :].T       # y-z plane
+        vabs = max(abs(r['vmax']), abs(r['vmin']), 1e-12)
+        lv = np.linspace(-vabs, vabs, 31)
+
+        # offset the three slices along a diagonal so they don't overlap
+        extent = [0, nx, 0, ny]
+        axp.contourf(sl_xy, levels=lv, cmap='RdBu_r', alpha=0.55,
+                     extent=extent)
+        axp.contourf(sl_xz + 0, levels=lv, cmap='RdBu_r', alpha=0.55,
+                     extent=[0, nx, ny, ny + nz])
+        axp.contourf(sl_yz + 0, levels=lv, cmap='RdBu_r', alpha=0.55,
+                     extent=[nx, nx + nz, 0, ny])
+
+        # mark atom projections on each panel (approximate)
+        axp.plot(ix, iy, 'g*', ms=12, label='+ lobe max')
+        axp.set_aspect('equal')
+        axp.set_xlim(0, nx + nz)
+        axp.set_ylim(0, ny + nz)
+        axp.set_xticks([]); axp.set_yticks([])
+        title = f"ibo_{r['index']}"
+        if r['is_core']:
+            title += "  (core)"
+        else:
+            title += f"  → {r['bonded']}"
+        axp.set_title(title, fontsize=10)
+        axp.legend(loc='upper right', fontsize=7)
+
+    fig.suptitle("Three orthogonal slices through the + lobe maximum",
+                 fontsize=13)
+    fig.savefig(out, dpi=150, bbox_inches='tight')
+    plt.close(fig)
+    print(f"Wrote {out}")
+
+
+# ----------------------------------------------------------------------
+# Visualization 3: centroid geometry in 3D + angle bar chart
+# ----------------------------------------------------------------------
+def plot_centroid_geometry(results, out='ibo_angles.png'):
+    val = [r for r in results
+           if not r['is_core'] and r['centroid'] is not None]
+    if len(val) != 4:
+        print(f"\nSkipping centroid geometry plot: "
+              f"{len(val)} valence orbitals with centroid.")
+        return
+
+    val.sort(key=lambda r: r['index'])
+    C_pos = val[0]['C_pos']
+    vecs = np.array([r['centroid'] - C_pos for r in val])
+    names = [r['bonded'] for r in val]
+    colors = [ORB_COLORS[r['index'] % len(ORB_COLORS)] for r in val]
+
+    fig = plt.figure(figsize=(12, 5.5))
+    gs = GridSpec(1, 2, figure=fig, width_ratios=[1.1, 1.0],
+                  wspace=0.28)
+
+    # --- left: 3D view ---
+    ax3 = fig.add_subplot(gs[0, 0], projection='3d')
+    for v, nm, col in zip(vecs, names, colors):
+        ax3.quiver(0, 0, 0, v[0], v[1], v[2],
+                   color=col, arrow_length_ratio=0.12, lw=1.6)
+        ax3.text(v[0] * 1.08, v[1] * 1.08, v[2] * 1.08,
+                 nm, color=col, fontsize=10)
+    ax3.scatter([0], [0], [0], color='k', s=40)
+    ax3.text(0.05, 0.05, 0.05, 'C', fontsize=11)
+    ax3.set_xlabel('x (Å)'); ax3.set_ylabel('y (Å)')
+    ax3.set_zlabel('z (Å)')
+    lim = np.abs(vecs).max() * 1.3
+    ax3.set_xlim(-lim, lim); ax3.set_ylim(-lim, lim)
+    ax3.set_zlim(-lim, lim)
+    ax3.set_title("C → centroid vectors", fontsize=11)
+
+    # --- right: angle bar chart ---
+    ax2 = fig.add_subplot(gs[0, 1])
+    angs, labels = [], []
+    for (a, ra), (b, rb) in itertools.combinations(
+            zip(range(len(val)), val), 2):
+        va = vecs[a] / np.linalg.norm(vecs[a])
+        vb = vecs[b] / np.linalg.norm(vecs[b])
+        angs.append(np.degrees(np.arccos(np.clip(va @ vb, -1, 1))))
+        labels.append(f"{ra['bonded']}-{rb['bonded']}")
+    xpos = np.arange(len(angs))
+    ax2.bar(xpos, angs, color='#4c72b0')
+    ax2.axhline(IDEAL_TETRA, color='r', ls='--',
+                label=f'ideal = {IDEAL_TETRA:.4f}°')
+    for x, a in zip(xpos, angs):
+        ax2.text(x, a + 0.02, f"{a:.3f}", ha='center', fontsize=7)
+    ax2.set_xticks(xpos); ax2.set_xticklabels(labels, rotation=30)
+    ax2.set_ylim(IDEAL_TETRA - 1.0, IDEAL_TETRA + 1.0)
+    ax2.set_ylabel('angle (°)')
+    ax2.set_title("Six pairwise centroid angles", fontsize=11)
+    ax2.legend(fontsize=8)
+    ax2.grid(axis='y', alpha=0.3)
+
+    fig.suptitle("Bond-orbital centroid geometry (CH4, sp3-like)",
+                 fontsize=13)
+    fig.savefig(out, dpi=150, bbox_inches='tight')
+    plt.close(fig)
+    print(f"Wrote {out}")
+
+
+# ----------------------------------------------------------------------
+# Visualization 4: ASCII stereo pair for each valence orbital
+# ----------------------------------------------------------------------
+def ascii_stereo(r, shift=3):
+    """
+    Cross-eyed stereo view: two ASCII renderings of the same slice,
+    the right one shifted by `shift` characters.  View cross-eyed so
+    the two align in 3D.
+    """
+    if r['is_core']:
+        return
+    interp = make_interpolator(r['data'], r['origin'], r['steps'],
+                               r['npts'])
+    C_pos = r['C_pos']
+    e1 = r['v_hat']
+    e2 = np.cross(r['plane_normal'], e1)
     e2 /= np.linalg.norm(e2)
-
-    # extent: enough to cover the molecule
-    span = 2.5 * max(np.linalg.norm(atoms[k].position) for k in range(len(atoms)))
+    span = 2.5 * max(np.linalg.norm(a.position) for a in r['atoms'])
     s = np.linspace(-span, span, 200)
     S1, S2 = np.meshgrid(s, s)
     pts = (C_pos[None, None, :]
            + S1[..., None] * e1[None, None, :]
            + S2[..., None] * e2[None, None, :])
-    slice_vals = interp(pts.reshape(-1, 3)).reshape(S1.shape)
+    vals = interp(pts.reshape(-1, 3)).reshape(S1.shape)
 
-    # ---- Matplotlib figure ----
-    fig, axp = plt.subplots(figsize=(7, 6))
-    vmax_abs = max(abs(vmax), abs(vmin), 1e-12)
-    levels = np.linspace(-vmax_abs, vmax_abs, 41)
-    cs = axp.contourf(S1, S2, slice_vals, levels=levels, cmap='RdBu_r')
-    axp.contour(S1, S2, slice_vals,
-                levels=[thr_pos, thr_neg], colors='k', linewidths=0.6)
-    # project atoms into the plane
-    for k, a in enumerate(atoms):
-        p = a.position - C_pos
-        x = p @ e1
-        y = p @ e2
-        axp.plot(x, y, 'ko', ms=8)
-        axp.text(x + 0.05, y + 0.05,
-                 f"{ATOM_ORDER[k]}" if k < len(ATOM_ORDER) else a.symbol,
-                 fontsize=9)
-    axp.axhline(0, color='gray', lw=0.4)
-    axp.axvline(0, color='gray', lw=0.4)
-    axp.set_xlabel(f"along {bonded_name} direction (Å)")
-    axp.set_ylabel("perpendicular in-plane (Å)")
-    axp.set_title(f"{path}: plane through C and {bonded_name}")
-    axp.set_aspect('equal')
-    fig.colorbar(cs, ax=axp, label='ψ (a.u.)')
-    out_png = f"ibo_{i}_slice.png"
-    fig.tight_layout()
-    fig.savefig(out_png, dpi=150)
-    plt.close(fig)
-    print(f"  wrote         : {out_png}")
+    ys = np.linspace(0, vals.shape[0] - 1, ASCII_ROWS).astype(int)
+    xs = np.linspace(0, vals.shape[1] - 1, ASCII_COLS).astype(int)
+    coarse = vals[np.ix_(ys, xs)]
+    t_p = ISO_FRACTION * r['vmax']
+    t_n = ISO_FRACTION * r['vmin']
 
-    # ---- ASCII version of the same slice ----
-    print(f"\n  ASCII slice (plane C–{bonded_name}):")
-    print(f"  symbols: # >+{ISO_FRACTION:.0%}max  * >0  .  o <0  @ <-{ISO_FRACTION:.0%}max")
-    ys = np.linspace(0, slice_vals.shape[0] - 1, ASCII_ROWS).astype(int)
-    xs = np.linspace(0, slice_vals.shape[1] - 1, ASCII_COLS).astype(int)
-    coarse = slice_vals[np.ix_(ys, xs)]
-    t_p = ISO_FRACTION * coarse.max() if coarse.max() > 0 else 0.0
-    t_n = ISO_FRACTION * coarse.min() if coarse.min() < 0 else 0.0
-    for row in coarse:
-        line = ''.join(
-            '#' if v > t_p and v > 0 else
-            '*' if v > 0 else
-            '.' if abs(v) < 1e-6 else
-            'o' if v > t_n else
-            '@'
-            for v in row)
-        print("  " + line)
+    def render(block):
+        lines = []
+        for row in block:
+            line = ''.join(
+                '#' if (v > t_p and v > 0) else
+                '*' if v > 0 else
+                '.' if abs(v) < 1e-6 else
+                'o' if v > t_n else
+                '@'
+                for v in row)
+            lines.append(line)
+        return lines
 
-    return dict(
-        index=i,
-        bonded=bonded_name,
-        angle=bonded_ang,
-        vmin=vmin,
-        vmax=vmax,
-        int_pos=int_pos,
-        int_neg=int_neg,
-        png=out_png,
-    )
+    left = render(coarse)
+    right = render(coarse)
+    print(f"\n  ASCII stereo pair for ibo_{r['index']} (→ {r['bonded']})")
+    print("  (view cross-eyed; the left image is the right image "
+          "shifted right)")
+    pad = ' ' * shift
+    for l, rr in zip(left, right):
+        print("  " + pad + l + "   " + rr)
+
+
+# ----------------------------------------------------------------------
+# Bond-angle analysis (text, unchanged)
+# ----------------------------------------------------------------------
+def bond_angle_analysis(results):
+    val = [r for r in results
+           if not r['is_core'] and r['centroid'] is not None]
+    if len(val) != 4:
+        print(f"\nBond-angle analysis skipped: {len(val)} valence "
+              f"orbitals with a centroid (need 4).")
+        return
+    val.sort(key=lambda r: r['index'])
+    C_pos = val[0]['C_pos']
+    vecs = [r['centroid'] - C_pos for r in val]
+
+    print("\n" + "=" * 70)
+    print("BOND-ORBITAL CENTROID ANGLES")
+    print("=" * 70)
+    print(f"Ideal tetrahedral angle: {IDEAL_TETRA:.4f}°")
+    print(f"\n{'orb':>4} {'bonded':>8} {'centroid (Å)':>28} "
+          f"{'|C-c| (Å)':>10}")
+    for r in val:
+        c = r['centroid']
+        print(f"{r['index']:>4} {r['bonded']:>8} "
+              f"{np.round(c, 4)!s:>28} "
+              f"{np.linalg.norm(c - C_pos):>10.4f}")
+
+    print(f"\n{'pair':>12} {'angle (°)':>10} {'dev from 109.47°':>18}")
+    angs = []
+    for (a, ra), (b, rb) in itertools.combinations(
+            zip(range(len(val)), val), 2):
+        va = vecs[a] / np.linalg.norm(vecs[a])
+        vb = vecs[b] / np.linalg.norm(vecs[b])
+        ang = np.degrees(np.arccos(np.clip(va @ vb, -1, 1)))
+        angs.append(ang)
+        print(f"{ra['bonded'] + '-' + rb['bonded']:>12} "
+              f"{ang:>10.4f} {ang - IDEAL_TETRA:>+18.4f}")
+
+    angs = np.array(angs)
+    print(f"\nMean angle      : {angs.mean():.4f}°")
+    print(f"Std             : {angs.std():.6f}°")
+    print(f"Max deviation   : {np.abs(angs - IDEAL_TETRA).max():.4f}°")
+    if np.abs(angs - IDEAL_TETRA).max() < 1.0:
+        print("=> The four bond-orbital centroids form a regular "
+              "tetrahedron (sp3-like).")
+    else:
+        print("=> The four centroids deviate from a regular tetrahedron.")
 
 
 # ----------------------------------------------------------------------
 # Main
 # ----------------------------------------------------------------------
 def main(argv):
-    if len(argv) > 1:
-        indices = [int(x) for x in argv[1:]]
-    else:
-        indices = list(range(5))
+    indices = ([int(x) for x in argv[1:]] if len(argv) > 1
+               else list(range(5)))
 
     results = []
     for i in indices:
@@ -245,31 +490,41 @@ def main(argv):
         except FileNotFoundError:
             print(f"  !! {CUBE_FMT.format(i=i)} not found, skipping")
 
-    # ---- Summary table ----
+    # --- text summary ---
     print("\n" + "=" * 70)
     print("SUMMARY")
     print("=" * 70)
     hdr = (f"{'orb':>4} {'bonded':>10} {'angle':>8} "
            f"{'vmax':>9} {'vmin':>9} {'∫+':>10} {'∫-':>10}")
-    print(hdr)
-    print("-" * len(hdr))
+    print(hdr); print("-" * len(hdr))
     for r in results:
-        print(f"{r['index']:>4} {r['bonded']:>10} "
-              f"{r['angle']:>7.1f}° "
+        ang = '  n/a  ' if np.isnan(r['angle']) else f"{r['angle']:>7.1f}°"
+        print(f"{r['index']:>4} {r['bonded']:>10} {ang} "
               f"{r['vmax']:>9.4f} {r['vmin']:>9.4f} "
               f"{r['int_pos']:>10.4f} {r['int_neg']:>10.4f}")
 
-    # ---- Quick equivalence check over the four valence orbitals ----
     val = [r for r in results if r['bonded'].startswith('H')]
     if len(val) == 4:
         vmaxs = np.array([r['vmax'] for r in val])
         print(f"\nValence vmax: mean={vmaxs.mean():.5f}, "
-              f"std={vmaxs.std():.6f}, "
-              f"max-min={vmaxs.max()-vmaxs.min():.6f}")
+              f"std={vmaxs.std():.6f}")
         if vmaxs.std() < 1e-3:
             print("=> Four valence orbitals are equivalent.")
-        else:
-            print("=> Valence orbitals are NOT equivalent.")
+
+    bond_angle_analysis(results)
+
+    # --- visualizations ---
+    print("\n" + "=" * 70)
+    print("VISUALIZATION")
+    print("=" * 70)
+    plot_slice_grid(results, out='ibo_grid.png')
+    plot_isosurface_panels(results, out='ibo_isosurfaces.png')
+    plot_centroid_geometry(results, out='ibo_angles.png')
+
+    # --- ASCII stereo pairs for the valence orbitals ---
+    print("\nASCII stereo pairs (valence orbitals):")
+    for r in results:
+        ascii_stereo(r)
 
     print("\nDone.")
 

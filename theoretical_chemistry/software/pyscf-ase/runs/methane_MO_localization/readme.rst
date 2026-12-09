@@ -30,3 +30,8 @@ conda install -c conda-forge mayavi
 python -m ase.visualize.mlab ibo_1.cube
 python -m ase.visualize.mlab ibo_1.cube -c -0.03,0.03
 
+THE BEST
+~~~~~~~~
+python view_ibos_3d.py
+
+

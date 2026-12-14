@@ -14,7 +14,8 @@ warnings.filterwarnings("ignore")
 
 # 1. Experimental gas-phase equilibrium geometry of H2O (NIST: r_e = 0.9578 Å, angle = 104.48°)
 r_exp = 0.9578
-theta_exp = np.deg2rad(104.48)
+ang_exp = 104.48
+theta_exp = np.deg2rad(ang_exp)
 exp_atoms = Atoms(
     "OH2",
     positions=[
@@ -28,14 +29,19 @@ exp_atoms = Atoms(
 base_atoms = molecule("H2O")
 base_atoms.rattle(stdev=0.05, seed=42)
 
-def evaluate(atoms, energy, elapsed):
+def evaluate(atoms, elapsed):
     minimize_rotation_and_translation(exp_atoms, atoms)
     rmsd = np.sqrt(np.mean(np.sum((atoms.positions - exp_atoms.positions) ** 2, axis=1)))
+    r_oh = atoms.get_distance(0, 1)
+    angle = atoms.get_angle(1, 0, 2)
+    r_dev = ((r_oh - r_exp) / r_exp) * 100.0
+    ang_dev = ((angle - ang_exp) / ang_exp) * 100.0
     return {
-        "r_oh": atoms.get_distance(0, 1),
-        "angle": atoms.get_angle(1, 0, 2),
+        "r_oh": r_oh,
+        "r_dev": r_dev,
+        "angle": angle,
+        "ang_dev": ang_dev,
         "rmsd": rmsd,
-        "energy": energy,
         "time": elapsed,
     }
 
@@ -48,8 +54,7 @@ atoms_mace = base_atoms.copy()
 atoms_mace.calc = mace_mp(model="small", device="cpu", default_dtype="float64")
 t0 = time.perf_counter()
 BFGS(atoms_mace, logfile=None).run(fmax=0.01)
-e_mace = atoms_mace.get_potential_energy()
-results["MACE-MP (small)"] = evaluate(atoms_mace, e_mace, time.perf_counter() - t0)
+results["MACE-MP (small)"] = evaluate(atoms_mace, time.perf_counter() - t0)
 
 # --- Method 2: MOPAC (PM7) ---
 print("Running MOPAC (PM7)...")
@@ -57,8 +62,7 @@ atoms_mopac = base_atoms.copy()
 atoms_mopac.calc = MOPAC(label="h2o_mopac", method="PM7", task="1SCF GRADIENTS")
 t0 = time.perf_counter()
 BFGS(atoms_mopac, logfile=None).run(fmax=0.01)
-e_mopac = atoms_mopac.get_potential_energy()
-results["MOPAC (PM7)"] = evaluate(atoms_mopac, e_mopac, time.perf_counter() - t0)
+results["MOPAC (PM7)"] = evaluate(atoms_mopac, time.perf_counter() - t0)
 
 # --- Method 3: NWChem DFT (B3LYP/6-31G*) on 6 MPI ranks ---
 print("Running NWChem (B3LYP/6-31G*, 6 MPI ranks)...")
@@ -69,21 +73,30 @@ atoms_dft.calc = NWChem(
     theory="dft",
     xc="b3lyp",
     basis="6-31g*",
-    task="optimize",
-    driver={"maxiter": 50},
+    task="gradient",
 )
 t0 = time.perf_counter()
-e_dft = atoms_dft.get_potential_energy()
-results["NWChem (B3LYP/6-31G*)"] = evaluate(atoms_dft, e_dft, time.perf_counter() - t0)
+BFGS(atoms_dft, logfile=None).run(fmax=0.01)
+results["NWChem (B3LYP/6-31G*)"] = evaluate(atoms_dft, time.perf_counter() - t0)
 
 # --- Print Side-by-Side Comparison Table ---
-print("\n" + "=" * 86)
-print(f"{'Method':<23} | {'r(O-H) [Å]':<11} | {'∠H-O-H [°]':<11} | {'RMSD [Å]':<10} | {'Energy [eV]':<13} | {'Time [s]':<8}")
-print("-" * 86)
-print(f"{'Experiment (NIST)':<23} | {r_exp:<11.4f} | {104.48:<11.2f} | {'0.00000':<10} | {'—':<13} | {'—':<8}")
+header = (
+    f"{'Method':<23} | {'r(O-H) [Å]':<10} | {'Δr [%]':<9} | "
+    f"{'∠H-O-H [°]':<10} | {'Δ∠ [%]':<9} | {'RMSD [Å]':<9} | {'Time [s]':<8}"
+)
+sep = "-" * len(header)
+print("\n" + "=" * len(header))
+print(header)
+print(sep)
+print(
+    f"{'Experiment (NIST)':<23} | {r_exp:<10.4f} | {'0.00':<9} | "
+    f"{ang_exp:<10.2f} | {'0.00':<9} | {'0.00000':<9} | {'—':<8}"
+)
 for name, data in results.items():
     print(
-        f"{name:<23} | {data['r_oh']:<11.4f} | {data['angle']:<11.2f} | "
-        f"{data['rmsd']:<10.5f} | {data['energy']:<13.6f} | {data['time']:<8.2f}"
+        f"{name:<23} | {data['r_oh']:<10.4f} | {data['r_dev']:<+9.2f} | "
+        f"{data['angle']:<10.2f} | {data['ang_dev']:<+9.2f} | "
+        f"{data['rmsd']:<9.5f} | {data['time']:<8.2f}"
     )
-print("=" * 86)
+print("=" * len(header))
+

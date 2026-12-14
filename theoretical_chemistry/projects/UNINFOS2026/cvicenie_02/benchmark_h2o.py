@@ -12,6 +12,10 @@ from mace.calculators import mace_mp
 
 warnings.filterwarnings("ignore")
 
+# Automatically detect physical cores (6 on AMD Phenom II X6)
+n_cores = os.cpu_count() or 6
+print(f"Detected {n_cores} CPU cores.\n")
+
 # 1. Experimental gas-phase equilibrium geometry of H2O (NIST: r_e = 0.9578 Å, angle = 104.48°)
 r_exp = 0.9578
 ang_exp = 104.48
@@ -47,26 +51,29 @@ def evaluate(atoms, elapsed):
 
 results = {}
 
-# --- Method 1: MACE-MP (small, float64) ---
-print("Running MACE-MP (small, float64)...")
-torch.set_num_threads(6)
+# --- Method 1: MACE-MP (small, float64) using all OpenMP/PyTorch threads ---
+print(f"Running MACE-MP (small, float64) on {n_cores} threads...")
+os.environ["OMP_NUM_THREADS"] = str(n_cores)
+torch.set_num_threads(n_cores)
 atoms_mace = base_atoms.copy()
 atoms_mace.calc = mace_mp(model="small", device="cpu", default_dtype="float64")
 t0 = time.perf_counter()
 BFGS(atoms_mace, logfile=None).run(fmax=0.01)
 results["MACE-MP (small)"] = evaluate(atoms_mace, time.perf_counter() - t0)
 
-# --- Method 2: MOPAC (PM7) ---
-print("Running MOPAC (PM7)...")
+# --- Method 2: MOPAC (PM7) using all OpenMP threads ---
+print(f"Running MOPAC (PM7) on {n_cores} threads...")
+os.environ["OMP_NUM_THREADS"] = str(n_cores)
 atoms_mopac = base_atoms.copy()
-atoms_mopac.calc = MOPAC(label="h2o_mopac", method="PM7", task="1SCF GRADIENTS")
+atoms_mopac.calc = MOPAC(label="h2o_mopac", method="PM7", task=f"1SCF GRADIENTS THREADS={n_cores}")
 t0 = time.perf_counter()
 BFGS(atoms_mopac, logfile=None).run(fmax=0.01)
 results["MOPAC (PM7)"] = evaluate(atoms_mopac, time.perf_counter() - t0)
 
-# --- Method 3: NWChem DFT (B3LYP/6-31G*) on 6 MPI ranks ---
-print("Running NWChem (B3LYP/6-31G*, 6 MPI ranks)...")
-os.environ["NWCHEM_COMMAND"] = "mpirun -np 6 nwchem"
+# --- Method 3: NWChem DFT (B3LYP/6-31G*) using MPI ranks with 1 OpenMP thread each ---
+print(f"Running NWChem (B3LYP/6-31G*) on {n_cores} MPI ranks...")
+os.environ["OMP_NUM_THREADS"] = "1"
+os.environ["NWCHEM_COMMAND"] = f"mpirun -np {n_cores} nwchem"
 atoms_dft = base_atoms.copy()
 atoms_dft.calc = NWChem(
     label="h2o_nwchem",
@@ -99,4 +106,3 @@ for name, data in results.items():
         f"{data['rmsd']:<9.5f} | {data['time']:<8.2f}"
     )
 print("=" * len(header))
-

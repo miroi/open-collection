@@ -29,8 +29,9 @@ atoms.calc = mace_mp(model="small", device="cpu", default_dtype="float64")
 opt = BFGS(atoms, logfile=None)
 opt.run(fmax=0.01)
 
-# 3. Align MACE coordinates onto experimental coordinates (removes translation/rotation)
-rmsd = minimize_rotation_and_translation(exp_atoms, atoms)
+# 3. Align MACE coordinates onto experimental coordinates in-place and compute RMSD
+minimize_rotation_and_translation(exp_atoms, atoms)
+rmsd = np.sqrt(np.mean(np.sum((atoms.positions - exp_atoms.positions) ** 2, axis=1)))
 
 # 4. Compare internal coordinates and aligned Cartesian positions
 r_mace = atoms.get_distance(0, 1)

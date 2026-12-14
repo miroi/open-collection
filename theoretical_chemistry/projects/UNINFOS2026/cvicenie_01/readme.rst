@@ -27,3 +27,4 @@ echo "numpy >=2.0,<2.4" >> ~/miniforge3/envs/myenv/conda-meta/pinned
 mamba install -c conda-forge mopac nwchem -y
 
 
+Using Materials Project MACE for MACECalculator with /home/miroi/.cache/mace/20231210mace128L0_energy_epoch249model

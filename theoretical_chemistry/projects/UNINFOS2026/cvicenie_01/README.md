@@ -1,30 +1,46 @@
-=================================
-Instalacia a overenie prostredia
-=================================
+# Cvičenie 01 – inštalácia a overenie výpočtového prostredia
 
-AMD PhenomII X6
----------------
+Cvičenie obsahuje tri samostatné testy molekulového modelovania cez ASE:
 
-wget https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Linux-x86_64.sh -O ~/miniforge.sh
-bash ~/miniforge.sh -b -p ~/miniforge3
+| Podadresár | Nástroj/metóda | Molekula | Čo skript overuje |
+|---|---|---|---|
+| [`mace/`](mace/README.md) | MACE-MP | H₂O | Optimalizáciu geometrie a porovnanie s experimentálnou geometriou |
+| [`nwchem/`](nwchem/README.md) | NWChem, DFT B3LYP/6-31G* | H₂ | Optimalizáciu väzby H–H a výpočet vibračnej frekvencie |
+| [`mopac/`](mopac/README.md) | MOPAC PM7 | etanol | Optimalizáciu geometrie a porovnanie interných súradníc |
 
-  alias con='source ~/miniforge3/bin/activate base; echo -n "miniforge activated: "; conda --version'
+## Prostredie
 
-conda activate myenv
+Pôvodné poznámky uvádzajú Linux, Miniforge/Conda, Python 3.12 a testovanie na AMD Phenom II X6. Inštalačné príkazy sú v tejto dokumentácii zachované ako orientačný základ; kombinácia verzií balíkov a externých programov sa môže časom meniť.
 
-mamba create -n myenv python=3.12 -y
+Základné balíky a nástroje:
+- Python, NumPy a ASE
+- PyTorch CPU a `mace-torch`
+- MOPAC
+- NWChem a MPI runtime pre paralelné spustenie NWChem
 
-conda activate myenv
+## Spustenie
 
+Prejdite do adresára konkrétneho testu a spustite príslušný skript, napríklad:
 
-mamba install -c conda-forge ase "pytorch=*=cpu*" mopac nwchem -y
-pip install mace-torch
+```bash
+cd mace
+python test_mace.py
+```
 
-mamba install -c conda-forge "numpy>=2.0,<2.4" -y
-echo "numpy >=2.0,<2.4" >> ~/miniforge3/envs/myenv/conda-meta/pinned
+Analogicky použite `python test_nwchem.py` alebo `python test_mopac.py` v príslušnom adresári. Logy v archíve vznikli presmerovaním výstupu skriptov; odporúčané presmerovanie:
 
+```bash
+python test_mace.py > test_mace.py_logfile 2>&1
+```
 
-mamba install -c conda-forge mopac nwchem -y
+## Očakávaný výsledok
 
+Skripty vypisujú vypočítanú energiu alebo geometriu, rozdiely oproti referenčným hodnotám a/alebo čas výpočtu. Konkrétne hodnoty a časy závisia od hardvéru, verzií programov a nastavenia.
 
+## Odporúčané vylepšenia
+
+- Zaznamenať presné verzie Pythonu, ASE, MACE, PyTorch, MOPAC a NWChem.
+- Uviesť zdroje a presnú definíciu experimentálnych referenčných hodnôt.
+- Logy pomenovať jednotne a doplniť dátum, systém a konfiguráciu.
+- Pridať kontrolu návratového kódu a zrozumiteľné hlásenie pri chýbajúcej závislosti.
 

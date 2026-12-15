@@ -32,7 +32,8 @@ print(f"Running NWChem (B3LYP/6-31G*) on {n_cores} MPI ranks for H2...")
 t0 = time.perf_counter()
 
 # 3. Geometry optimization
-opt = BFGS(atoms, logfile=None)
+opt_traj = "h2_optimization.traj"
+opt = BFGS(atoms, trajectory=opt_traj, logfile=None)
 opt.run(fmax=0.005)
 r_calc = atoms.get_distance(0, 1)
 
@@ -63,4 +64,16 @@ print("-" * len(header))
 print(f"{'r(H-H) [Å]':<18} | {r_calc:<12.4f} | {r_exp:<12.4f} | {r_diff:<+10.4f} | {r_pct:<+9.2f}")
 print(f"{'ω(H-H) [cm⁻¹]':<18} | {freq_calc:<12.1f} | {freq_exp:<12.1f} | {f_diff:<+10.1f} | {f_pct:<+9.2f}")
 print("=" * len(header))
+
+# 6. List ASE trajectory files generated in the current directory
+traj_files = sorted(
+    filename for filename in os.listdir(".")
+    if filename.lower().endswith(".traj") and os.path.isfile(filename)
+)
+print("\nASE trajectory files (.traj):")
+if traj_files:
+    for filename in traj_files:
+        print(f"  {filename} ({os.path.getsize(filename)} bytes)")
+else:
+    print("  No .traj files found.")
 

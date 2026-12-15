@@ -99,6 +99,61 @@ Nasledujúci zoznam je zachytený výpisom `pip list` z aktívneho prostredia `m
 | `pip` | 26.3.1 | Inštalátor a správca Python balíkov. |
 | `six` | — | V zozname uvedenom v zadaní sa nenachádza; nie je zahrnutý v tomto inventári. |
 
+## Externé kvantovo-chemické programy: MOPAC a NWChem
+
+Na rozdiel od Python knižníc ide o samostatné spustiteľné výpočtové programy, ktoré sú v tomto prostredí nainštalované cez Conda a volané z ASE kalkulátorov alebo skriptov.
+
+### MOPAC
+
+| Položka | Hodnota |
+|---|---|
+| Conda balík | `mopac` |
+| Verzia | **23.2.6** |
+| Build / kanál | `he2a6e96_0` / `conda-forge` |
+| Spustiteľný súbor | `$CONDA_PREFIX/bin/mopac` |
+| Zistená cesta v prostredí `myenv` | `/home/miroi/miniforge3/envs/myenv/bin/mopac` |
+| Použitie v cvičení | Semiempirická metóda PM7 a optimalizácia geometrie etanolu |
+
+MOPAC je samostatný semiempirický kvantovo-chemický program. V tomto cvičení sa používa na výpočet a optimalizáciu molekulovej štruktúry pomocou PM7. Príkaz `which mopac` v aktivovanom Conda prostredí potvrdil, že spustiteľný program je dostupný priamo z adresára daného prostredia.
+
+### NWChem
+
+| Položka | Hodnota |
+|---|---|
+| Conda balík | `nwchem` |
+| Verzia | **7.3.1** |
+| Build | `py312_mpi_ts_h23c3b41b_1002` |
+| Kanál | `conda-forge` |
+| Spustiteľný súbor | `$CONDA_PREFIX/bin/nwchem` |
+| Zistená cesta v prostredí `myenv` | `/home/miroi/miniforge3/envs/myenv/bin/nwchem` |
+| Použitie v cvičení | DFT výpočet H₂ metódou B3LYP s bázou 6-31G*; optimalizácia a vibračný výpočet |
+
+NWChem je program na výpočty elektronickej štruktúry a molekulové modelovanie. Balík z Conda je zostavený pre Python 3.12 a MPI. V prostredí sú zároveň nainštalované tieto relevantné komponenty:
+
+| Balík | Verzia | Úloha |
+|---|---:|---|
+| `mpi` | 1.0 (`openmpi`) | Conda metabalík vyberajúci MPI implementáciu OpenMPI. |
+| `openmpi` | 5.0.8 | MPI runtime a knižnice pre paralelné výpočty NWChem. |
+| `libfabric` | 2.7.0 | Komunikačná vrstva používaná HPC/MPI stackom. |
+| `libpmix` | 5.0.8 | Podpora správy procesov a runtime v MPI prostredí. |
+| `ucx` | 1.18.1 | Komunikačné komponenty používané v HPC/MPI stacku. |
+| `scalapack` | 2.2.0 | Paralelné lineárno-algebraické operácie, ktoré môžu byť využité pri vedeckých výpočtoch. |
+| `libxc` / `libxc-c` | 7.2.1 | Knižnica výmenných a korelačných funkcionálov pre DFT; dostupná v Conda prostredí. |
+
+### Overenie dostupnosti programov
+
+Po aktivácii prostredia možno skontrolovať, že shell používa binárne súbory z daného Conda env:
+
+```bash
+conda activate myenv
+which mopac
+which nwchem
+mopac
+nwchem
+```
+
+Posledné dva príkazy spúšťajú programy bez vstupného súboru a môžu vypísať informácie o použití alebo upozornenie na chýbajúci vstup; na reálny výpočet treba použiť pripravený vstupný súbor a príslušný skript. Záznam `conda list` dokumentuje presný Conda build a kanál, zatiaľ čo `pip list` zachytáva iba Python distribúcie a neuvádza úplné údaje o externých binárkach a ich systémových knižniciach.
+
 ## Spustenie
 
 Prejdite do adresára konkrétneho testu a spustite príslušný skript, napríklad:

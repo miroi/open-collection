@@ -1,4 +1,6 @@
 import warnings
+from importlib.metadata import PackageNotFoundError, version
+
 import numpy as np
 import torch
 from ase import Atoms
@@ -8,6 +10,18 @@ from mace.calculators import mace_mp
 
 warnings.filterwarnings("ignore")
 torch.set_num_threads(6)
+
+# 0. Print versions of the main software packages
+try:
+    mace_version = version("mace-torch")
+except PackageNotFoundError:
+    mace_version = "unknown (distribution 'mace-torch' not found)"
+
+print("=== Software Versions ===")
+print(f"ASE:  {__import__('ase').__version__}")
+print(f"MACE: {mace_version}")
+print(f"torch: {torch.__version__}")
+print()
 
 # 1. Define experimental gas-phase equilibrium geometry of H2O (NIST: r_e = 0.9578 Å, angle = 104.48°)
 r_exp = 0.9578

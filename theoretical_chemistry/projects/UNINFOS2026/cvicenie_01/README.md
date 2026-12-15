@@ -99,6 +99,41 @@ Nasledujúci zoznam je zachytený výpisom `pip list` z aktívneho prostredia `m
 | `pip` | 26.3.1 | Inštalátor a správca Python balíkov. |
 | `six` | — | V zozname uvedenom v zadaní sa nenachádza; nie je zahrnutý v tomto inventári. |
 
+## Inštalácia všetkých potrebných balíkov naraz
+
+Nasledujúci postup vytvorí nové Conda prostredie s Pythonom 3.12 a nainštaluje ASE, PyTorch (CPU), MOPAC, NWChem a MPI runtime. Následne do toho istého prostredia doinštaluje MACE. Príkazy sú určené pre Linux a Miniforge/Conda.
+
+Celý postup vykonajte v termináli:
+
+```bash
+# 1. Vytvorenie prostredia a inštalácia ASE, PyTorch CPU,
+#    MOPAC, NWChem a OpenMPI
+conda create -y -n uninfos2026 \
+  -c pytorch -c conda-forge \
+  python=3.12 ase pytorch cpuonly mopac nwchem openmpi pip
+
+# 2. Aktivácia prostredia
+conda activate uninfos2026
+
+# 3. Inštalácia MACE (mace-torch) a jeho Python závislostí
+python -m pip install mace-torch
+
+# 4. Kontrola verzií a dostupnosti programov
+python -c "import ase, torch; import mace; print('ASE:', ase.__version__); print('PyTorch:', torch.__version__); print('MACE: import OK')"
+which mopac
+which nwchem
+mopac
+nwchem
+```
+
+Ak už prostredie `uninfos2026` existuje, vynechajte `conda create` a použite `conda activate uninfos2026`; balíky možno doplniť príkazom `conda install -y -c pytorch -c conda-forge ase pytorch cpuonly mopac nwchem openmpi` a potom `python -m pip install mace-torch`.
+
+**Poznámky:**
+- `mace-torch` je názov Python distribúcie pre MACE; inštaluje sa cez `pip`, zatiaľ čo ASE, MOPAC a NWChem sa v tomto postupe inštalujú cez Conda.
+- Tento príklad nastavuje PyTorch pre CPU, takže nevyžaduje CUDA. Pre GPU treba zvoliť inštaláciu PyTorch zodpovedajúcu verzii CUDA a ovládačom daného systému.
+- Inštalácia nie je pevne uzamknutá na konkrétne verzie. Resolver vyberie dostupné kompatibilné balíky; výsledok môže závisieť od platformy a aktuálneho stavu kanálov.
+- Po inštalácii odporúčame overiť všetky tri testy podľa časti **Spustenie** nižšie.
+
 ## Externé kvantovo-chemické programy: MOPAC a NWChem
 
 Na rozdiel od Python knižníc ide o samostatné spustiteľné výpočtové programy, ktoré sú v tomto prostredí nainštalované cez Conda a volané z ASE kalkulátorov alebo skriptov.

@@ -1,0 +1,135 @@
+Using pymolcas: /home/miroi/work/software/openmolcas-gitlab/OpenMolcas/build/pymolcas
+Build directory: /home/miroi/work/software/openmolcas-gitlab/OpenMolcas/build
+
+chcc.exe ISA note:       Properties: x86 ISA needed: x86-64-baseline
+OK: chcc.exe is baseline-only.
+ccsdt.exe ISA note:       Properties: x86 ISA needed: x86-64-baseline
+OK: ccsdt.exe is baseline-only.
+
+MOLCAS_WORKDIR = /home/miroi/molcas_scratch
+MOLCAS_MEM     = 2048 MB
+MOLCAS_DISK    = 20000 MB
+MOLCAS_NPROCS  = 1
+
+Wrote input file: /tmp/h2_ccsd.input
+----- input -----
+&GATEWAY
+  Coord
+    2
+    H2 test
+    H 0.0 0.0 0.0
+    H 0.0 0.0 0.74
+  Basis = 6-31G
+&SEWARD
+&SCF
+&RASSCF
+  Spin = 1
+  Charge = 0
+  OutOrbitals
+  Canonical
+&MOTRA
+  JobIph
+&CCSDT
+  CCSD
+-----------------
+
+Running CCSD calculation in: /home/miroi/molcas_scratch/h2_ccsd_test_20261216_233933
+
+pymolcas finished successfully (exit 0).
+
+Log file: /home/miroi/molcas_scratch/h2_ccsd_test_20261216_233933/h2_ccsd.log
+Last 80 lines of the log:
+------------------------------------------------------------
+          4           -1.15136581      -0.02461050      -0.00054058
+          5           -1.15155813      -0.02480282      -0.00019232
+          6           -1.15162903      -0.02487371      -0.00007090
+          7           -1.15165578      -0.02490047      -0.00002675
+          8           -1.15166603      -0.02491072      -0.00001025
+          9           -1.15167000      -0.02491469      -0.00000397
+         10           -1.15167155      -0.02491623      -0.00000155
+         11           -1.15167215      -0.02491684      -0.00000060
+         12           -1.15167239      -0.02491707      -0.00000024
+         13           -1.15167248      -0.02491717      -0.00000009
+      Convergence after                    14  Iterations
+
+
+      Total energy (diff) :      -1.15167248      -0.00000009
+      Correlation energy  :        -0.0249171668590
+      Reference energy    :        -1.1267553134497
+      E1aa   contribution :       0.00000000
+      E1bb   contribution :       0.00000000
+      E2aaaa contribution :       0.00000000
+      E2bbbb contribution :       0.00000000
+      E2abab contribution :      -0.02491717
+
+
+ Five largest amplitudes of :T1aa    
+  SYMA   SYMB   SYMI   SYMJ     A      B      I      J     VALUE
+    1      0      1      0      2      0      1      0     0.0057158210
+    1      0      1      0      1      0      1      0     0.0000000000
+    1      0      1      0      3      0      1      0     0.0000000000
+    0      0      0      0      0      0      0      0     0.0000000000
+    0      0      0      0      0      0      0      0     0.0000000000
+ Euclidian norm is :     0.0057158210
+
+ Five largest amplitudes of :T1bb    
+  SYMA   SYMB   SYMI   SYMJ     A      B      I      J     VALUE
+    1      0      1      0      2      0      1      0     0.0057158210
+    1      0      1      0      1      0      1      0     0.0000000000
+    1      0      1      0      3      0      1      0     0.0000000000
+    0      0      0      0      0      0      0      0     0.0000000000
+    0      0      0      0      0      0      0      0     0.0000000000
+ Euclidian norm is :     0.0057158210
+
+ Five largest amplitudes of :T2aaaa  
+  SYMA   SYMB   SYMI   SYMJ     A      B      I      J     VALUE
+    0      0      0      0      0      0      0      0     0.0000000000
+    0      0      0      0      0      0      0      0     0.0000000000
+    0      0      0      0      0      0      0      0     0.0000000000
+    0      0      0      0      0      0      0      0     0.0000000000
+    0      0      0      0      0      0      0      0     0.0000000000
+ Euclidian norm is :     0.0000000000
+
+ Five largest amplitudes of :T2bbbb  
+  SYMA   SYMB   SYMI   SYMJ     A      B      I      J     VALUE
+    0      0      0      0      0      0      0      0     0.0000000000
+    0      0      0      0      0      0      0      0     0.0000000000
+    0      0      0      0      0      0      0      0     0.0000000000
+    0      0      0      0      0      0      0      0     0.0000000000
+    0      0      0      0      0      0      0      0     0.0000000000
+ Euclidian norm is :     0.0000000000
+
+ Five largest amplitudes of :T2abab  
+  SYMA   SYMB   SYMI   SYMJ     A      B      I      J     VALUE
+    1      1      1      1      1      1      1      1    -0.0770529794
+    1      1      1      1      2      2      1      1    -0.0509131186
+    1      1      1      1      1      3      1      1     0.0456586440
+    1      1      1      1      3      1      1      1     0.0456586440
+    1      1      1      1      3      3      1      1    -0.0431310955
+ Euclidian norm is :     0.1206607733
+
+
+      Happy Landing!
+
+--- Stop Module: ccsdt at Wed Dec 16 23:39:36 2026 /rc=_RC_ALL_IS_WELL_ ---
+*** files: xmldump
+    saved to directory /home/miroi/molcas_scratch/h2_ccsd_test_20261216_233933
+
+.##################.
+.# Happy landing! #.
+.##################.
+
+    Timing: Wall=2.33 User=1.04 System=0.94
+------------------------------------------------------------
+
+RESULT: SUCCESS — 'Happy landing!' found.
+
+CCSD energy lines:
+::    RASSCF root number  1 Total energy:     -1.12675531
+      Total energy (diff) :      -1.15167248      -0.00000009
+      Correlation energy  :        -0.0249171668590
+      Reference energy    :        -1.1267553134497
+
+Reference energies:
+::    Total SCF energy                                 -1.1267553134
+::    RASSCF root number  1 Total energy:     -1.12675531

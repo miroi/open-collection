@@ -31,16 +31,23 @@ conda install -n openmolcas-env "armadillo<12"
 
 configure and compile
 ----------------------
-export CC=mpicc
-export FC=mpifort
-export CXX=mpicxx
+sudo apt install build-essential gfortran libopenmpi-dev openmpi-bin
+
+export OMPI_CC=/usr/bin/gcc
+export OMPI_CXX=/usr/bin/g++
+export OMPI_FC=/usr/bin/gfortran
+export CC=$CONDA_PREFIX/bin/mpicc
+export FC=$CONDA_PREFIX/bin/mpifort
+export CXX=$CONDA_PREFIX/bin/mpicxx
 export OMPI_CXXFLAGS="-std=c++14"
 export CMAKE_POLICY_VERSION_MINIMUM=3.5
 
+cd ~/work/software/openmolcas-gitlab/OpenMolcas/build
+rm -rf *
+
 cmake -DCMAKE_BUILD_TYPE=Release \
       -DCMAKE_PREFIX_PATH=$CONDA_PREFIX \
-      -DCMAKE_CXX_STANDARD=14 \
-      -DCMAKE_CXX_STANDARD_REQUIRED=ON \
+      -DCMAKE_CXX_STANDARD=14 -DCMAKE_CXX_STANDARD_REQUIRED=ON \
       -DCMAKE_CXX_FLAGS="-std=c++14" \
       -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
       -DMPI=ON -DGA=ON -DGA_BUILD=ON -DOPENMP=ON \
@@ -49,9 +56,6 @@ cmake -DCMAKE_BUILD_TYPE=Release \
       -DFDE=ON -DEFPLIB=ON .. \
       > cmake.log 2>&1
 
-export CC=mpicc FC=mpifort CXX=mpicxx
-export CXXFLAGS="-std=c++14"
-export CMAKE_POLICY_VERSION_MINIMUM=3.5
 make -j6 > build.log 2>&1
 
 

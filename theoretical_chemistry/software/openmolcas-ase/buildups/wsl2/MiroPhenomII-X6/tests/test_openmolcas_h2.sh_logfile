@@ -1,0 +1,93 @@
+Using pymolcas: /home/miroi/work/software/openmolcas-gitlab/OpenMolcas/build/pymolcas
+Build directory: /home/miroi/work/software/openmolcas-gitlab/OpenMolcas/build
+
+seward.exe ISA note:       Properties: x86 ISA needed: x86-64-baseline
+OK: seward.exe is baseline-only.
+
+MOLCAS_WORKDIR = /home/miroi/molcas_scratch
+MOLCAS_MEM     = 2048 MB
+MOLCAS_DISK    = 20000 MB
+MOLCAS_NPROCS  = 1
+
+Wrote input file: /tmp/h2.input
+----- input -----
+&GATEWAY
+  Coord
+    2
+    H2 test
+    H 0.0 0.0 0.0
+    H 0.0 0.0 0.74
+  Basis = STO-3G
+&SEWARD
+-----------------
+
+Running calculation in: /home/miroi/molcas_scratch/h2_test_20261216_232652
+
+pymolcas finished successfully (exit 0).
+
+Log file: /home/miroi/molcas_scratch/h2_test_20261216_232652/h2.log
+Last 60 lines of the log:
+------------------------------------------------------------
+     Center  Label                x              y              z                     x              y              z
+        1      H1               0.000000       0.000000       0.000000              0.000000       0.000000       0.000000
+        2      H2               0.000000       0.000000       1.398397              0.000000       0.000000       0.740000
+--
+
+
+            Nuclear Potential Energy              0.71510434 au
+
+--- Stop Module: gateway at Wed Dec 16 23:26:53 2026 /rc=_RC_ALL_IS_WELL_ ---
+*** files: xmldump
+    saved to directory /home/miroi/molcas_scratch/h2_test_20261216_232652
+
+*** symbolic link created: INPORB -> h2.GssOrb
+--- Start Module: seward at Wed Dec 16 23:26:53 2026 ---
+
+()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()
+
+                                              &SEWARD
+
+                       only a single process is used, running in SERIAL mode
+                       available to each process: 2.0 GB of memory, 1 thread
+                                            pid: 168266
+()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()()
+
+               SEWARD will generate:
+                  Multipole Moment integrals up to order  2
+                  Kinetic Energy integrals
+                  Nuclear Attraction integrals (point charge)
+                  One-Electron Hamiltonian integrals
+                  Velocity integrals
+                  Orbital angular momentum around (  0.0000   0.0000   0.6992 )
+                  Velocity quadrupole around (  0.0000   0.0000   0.6992 )
+                  Two-Electron Repulsion integrals
+
+                   Integrals are discarded if absolute value <: 1.00E-14
+                   Integral cutoff threshold is set to       <: 1.00E-16
+
+                    Unitary symmetry adaptation
+
+
+            Nuclear Potential Energy              0.71510434 au
+
+
+      Basis set specifications :
+      Symmetry species         a1   b1   a2   b2 
+      Basis functions            2    0    0    0
+
+
+      Input file to MOLDEN was generated!
+
+Note: The following floating-point exceptions are signalling: IEEE_INVALID_FLAG IEEE_DIVIDE_BY_ZERO IEEE_UNDERFLOW_FLAG IEEE_DENORMAL
+--- Stop Module: seward at Wed Dec 16 23:26:54 2026 /rc=_RC_ALL_IS_WELL_ ---
+*** files: h2.GssOrb h2.guessorb.h5 h2.guessorb.molden xmldump
+    saved to directory /home/miroi/molcas_scratch/h2_test_20261216_232652
+
+.##################.
+.# Happy landing! #.
+.##################.
+
+    Timing: Wall=1.25 User=0.63 System=0.59
+------------------------------------------------------------
+
+RESULT: likely SUCCESS (found OpenMolcas completion markers).

@@ -35,16 +35,21 @@ def run_test_calculation():
     label = "mopac_install_test"
     atoms = molecule("H2O")
 
-    # Configure PM7 geometry optimization with dipole calculation
-    calc = MOPAC(label=label, method="PM7", task="OPT DIPOLE")
+    # MOPAC optimizes by default; GRADIENTS prints forces for ASE,
+    # and dipole moments are printed automatically without the DIPOLE keyword.
+    calc = MOPAC(label=label, method="PM7", task="EF GRADIENTS")
     atoms.calc = calc
 
     # Trigger calculation and extract ASE properties
     energy = atoms.get_potential_energy()
     forces = atoms.get_forces()
     dipole = atoms.get_dipole_moment()
-    oh_bond = atoms.get_distance(0, 1)
-    hoh_angle = atoms.get_angle(1, 0, 2)
+
+    # Note: MOPAC internal optimization updates coordinates in calc.atoms,
+    # while the input `atoms` object keeps initial coordinates unless updated.
+    opt_atoms = calc.atoms
+    oh_bond = opt_atoms.get_distance(0, 1)
+    hoh_angle = opt_atoms.get_angle(1, 0, 2)
 
     print(f"Potential Energy : {energy:.6f} eV")
     print(f"Max Force        : {abs(forces).max():.6f} eV/Ang")

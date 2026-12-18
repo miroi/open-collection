@@ -1,6 +1,6 @@
 # UNINFOS 2026 – výučbové príklady
 
-Ukážkové skripty k prednáške Miroslava Iliaša **„Výučbové prostredie na vlastnom počítači: molekulové modelovanie s asistenciou strojového učenia“**.
+Ukážkové skripty k prednáške Miroslava Iliaša **„Výučbové prostredie na vlastnom počítači: molekulové modelovanie s asistenciou strojového učenia“**, https://spu.fem.uniag.sk/uninfos2026/index.php/sk/program/anotacia-jinr.html .
 
 Web konferencie: https://spu.fem.uniag.sk/uninfos2026
 

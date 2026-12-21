@@ -26,3 +26,8 @@ export OMP_NUM_THREADS=1
 
 mpirun -np 2 ./test_scalapack
 
+set -o pipefail
+mpirun -np 2 ./test_scalapack \
+    2>&1 | tee test_scalapack.log
+
+

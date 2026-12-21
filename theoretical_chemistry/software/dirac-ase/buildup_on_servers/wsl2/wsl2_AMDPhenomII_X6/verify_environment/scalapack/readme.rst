@@ -30,4 +30,3 @@ set -o pipefail
 mpirun -np 2 ./test_scalapack \
     2>&1 | tee test_scalapack.log
 
-

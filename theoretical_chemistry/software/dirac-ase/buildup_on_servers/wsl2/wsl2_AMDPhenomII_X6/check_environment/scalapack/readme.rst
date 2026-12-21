@@ -30,3 +30,16 @@ set -o pipefail
 mpirun -np 2 ./test_scalapack \
     2>&1 | tee test_scalapack.log
 
+comprehensive run
+------------------
+(myenv) miroi@MiroPhenomII-X6:~/work/git-projects/open-collection/theoretical_chemistry/software/dirac-ase/buildup_on_servers/wsl2/wsl2_AMDPhenomII_X6/check_environment/scalapack/../check_scalapack_env.sh > check_scalapack_env.log 2>&1
+
+directory check
+~~~~~~~~~~~~~~~~
+(myenv) miroi@MiroPhenomII-X6:~/work/git-projects/open-collection/theoretical_chemistry/software/dirac-ase/buildup_on_servers/wsl2/wsl2_AMDPhenomII_X6/check_environment/scalapack/.ls -lt
+total 60
+-rw-r--r-- 1 miroi miroi 35497 Dec 21 21:18 check_scalapack_env.log_SAVED
+drwxr-xr-x 2 miroi miroi  4096 Dec 21 21:18 scalapack_env_test/
+-rw-r--r-- 1 miroi miroi   855 Dec 21 21:18 readme.rst
+-rwxr--r-- 1 miroi miroi 11108 Dec 21 21:05 check_scalapack_env.sh*
+-rw-r--r-- 1 miroi miroi  2609 Dec 21 19:56 test_scalapack.f90

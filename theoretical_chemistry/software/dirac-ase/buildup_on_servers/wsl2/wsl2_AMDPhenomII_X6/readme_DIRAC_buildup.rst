@@ -58,4 +58,50 @@ warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
     build_phenom_mpi_gcc15ubuntu \
     2>&1 | tee configure_phenom_mpi_gcc15ubuntu.log
 
+(myenv) miroi@MiroPhenomII-X6:~/work/software/dirac-gitlab/dirac/build_phenom_mpi_gcc15ubuntu/.m -j4
 
+(myenv) miroi@MiroPhenomII-X6:~/work/software/dirac-gitlab/dirac/build_phenom_mpi_gcc15ubuntu/.ldd dirac.x
+        linux-vdso.so.1 (0x000076163455e000)
+        libmpi_mpifh.so.40 => /home/miroi/miniforge3/envs/myenv/lib/libmpi_mpifh.so.40 (0x00007616344e1000)
+        libmpi.so.40 => /home/miroi/miniforge3/envs/myenv/lib/libmpi.so.40 (0x0000761620400000)
+        libgfortran.so.5 => /home/miroi/miniforge3/envs/myenv/lib/libgfortran.so.5 (0x0000761620000000)
+        libm.so.6 => /usr/lib/x86_64-linux-gnu/libm.so.6 (0x000076161feda000)
+        libmvec.so.1 => /usr/lib/x86_64-linux-gnu/libmvec.so.1 (0x000076161fddf000)
+        libgomp.so.1 => /home/miroi/miniforge3/envs/myenv/lib/libgomp.so.1 (0x000076161fccf000)
+        libgcc_s.so.1 => /home/miroi/miniforge3/envs/myenv/lib/libgcc_s.so.1 (0x00007616344aa000)
+        libc.so.6 => /usr/lib/x86_64-linux-gnu/libc.so.6 (0x000076161fa00000)
+        libucc.so.1 => /home/miroi/miniforge3/envs/myenv/lib/./libucc.so.1 (0x00007616207c2000)
+        libopen-pal.so.80 => /home/miroi/miniforge3/envs/myenv/lib/./libopen-pal.so.80 (0x000076161f8dc000)
+        libdl.so.2 => /usr/lib/x86_64-linux-gnu/libdl.so.2 (0x00007616344a3000)
+        libfabric.so.1 => /home/miroi/miniforge3/envs/myenv/lib/./libfabric.so.1 (0x000076161f70d000)
+        libucp.so.0 => /home/miroi/miniforge3/envs/myenv/lib/./libucp.so.0 (0x000076161f62f000)
+        libucs.so.0 => /home/miroi/miniforge3/envs/myenv/lib/./libucs.so.0 (0x000076162039a000)
+        libucm.so.0 => /home/miroi/miniforge3/envs/myenv/lib/./libucm.so.0 (0x0000761634487000)
+        libuct.so.0 => /home/miroi/miniforge3/envs/myenv/lib/./libuct.so.0 (0x0000761620784000)
+        libnl-route-3.so.200 => /home/miroi/miniforge3/envs/myenv/lib/./libnl-route-3.so.200 (0x000076161fc37000)
+        libnl-3.so.200 => /home/miroi/miniforge3/envs/myenv/lib/./libnl-3.so.200 (0x0000761620375000)
+        libpthread.so.0 => /usr/lib/x86_64-linux-gnu/libpthread.so.0 (0x000076162077f000)
+        librt.so.1 => /usr/lib/x86_64-linux-gnu/librt.so.1 (0x000076162077a000)
+        libutil.so.1 => /usr/lib/x86_64-linux-gnu/libutil.so.1 (0x0000761620370000)
+        libevent_core-2.1.so.7 => /home/miroi/miniforge3/envs/myenv/lib/./libevent_core-2.1.so.7 (0x000076161f5f6000)
+        libevent_pthreads-2.1.so.7 => /home/miroi/miniforge3/envs/myenv/lib/./libevent_pthreads-2.1.so.7 (0x000076162036b000)
+        libhwloc.so.15 => /home/miroi/miniforge3/envs/myenv/lib/./libhwloc.so.15 (0x000076161f598000)
+        libpmix.so.2 => /home/miroi/miniforge3/envs/myenv/lib/./libpmix.so.2 (0x000076161f200000)
+        /lib64/ld-linux-x86-64.so.2 (0x0000761634560000)
+        libquadmath.so.0 => /home/miroi/miniforge3/envs/myenv/lib/./libquadmath.so.0 (0x000076161f54f000)
+        librdmacm.so.1 => /home/miroi/miniforge3/envs/myenv/lib/././librdmacm.so.1 (0x000076161f52d000)
+        libefa.so.1 => /home/miroi/miniforge3/envs/myenv/lib/././libefa.so.1 (0x000076161fc25000)
+        libibverbs.so.1 => /home/miroi/miniforge3/envs/myenv/lib/././libibverbs.so.1 (0x000076161f508000)
+        libatomic.so.1 => /home/miroi/miniforge3/envs/myenv/lib/././libatomic.so.1 (0x000076161f4fc000)
+        libxml2.so.2 => /home/miroi/miniforge3/envs/myenv/lib/././libxml2.so.2 (0x000076161f09b000)
+        libz.so.1 => /home/miroi/miniforge3/envs/myenv/lib/./././libz.so.1 (0x000076161f4e1000)
+        liblzma.so.5 => /home/miroi/miniforge3/envs/myenv/lib/./././liblzma.so.5 (0x000076161f4af000)
+        libiconv.so.2 => /home/miroi/miniforge3/envs/myenv/lib/./././libiconv.so.2 (0x000076161ef88000)
+(myenv) miroi@MiroPhenomII-X6:~/work/software/dirac-gitlab/dirac/build_phenom_mpi_gcc15ubuntu/.
+
+(myenv) miroi@MiroPhenomII-X6:~/work/software/dirac-gitlab/dirac/build_phenom_mpi_gcc15ubuntu/.ctest -VV -L short
+ 
+ 8/108 Test  #97: bed_isotropic ..................................   Passed   16.78 sec
+ 9/108 Test  #98: localization ...................................   Passed   26.99 sec
+
+11/108 Test #100: krci_properties_omega_tdm ......................   Passed    2.96 sec

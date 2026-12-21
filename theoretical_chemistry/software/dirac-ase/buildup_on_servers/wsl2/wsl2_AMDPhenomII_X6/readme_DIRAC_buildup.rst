@@ -105,3 +105,40 @@ warranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
  9/108 Test  #98: localization ...................................   Passed   26.99 sec
 
 11/108 Test #100: krci_properties_omega_tdm ......................   Passed    2.96 sec
+
+
+(myenv) miroi@MiroPhenomII-X6:~/work/software/dirac-gitlab/dirac/build_phenom_mpi_gcc15ubuntu/.export DIRAC_MPI_COMMAND="mpirun -np 2"
+(myenv) miroi@MiroPhenomII-X6:~/work/software/dirac-gitlab/dirac/build_phenom_mpi_gcc15ubuntu/.ctest -L short
+Test project /home/miroi/work/software/dirac-gitlab/dirac/build_phenom_mpi_gcc15ubuntu
+        Start  33: mcscf_h2o
+  1/108 Test  #33: mcscf_h2o ......................................***Failed    5.22 sec
+        Start  53: eedm_mhyp_ensps_krci
+  2/108 Test  #53: eedm_mhyp_ensps_krci ...........................   Passed   10.32 sec
+        Start  92: e_edm_finite_field_fscc
+  3/108 Test  #92: e_edm_finite_field_fscc ........................   Passed    4.95 sec
+        Start  93: reladc_dip
+  4/108 Test  #93: reladc_dip .....................................   Passed    3.98 sec
+        Start  94: x2c-SCF_to_4c-SCF
+  5/108 Test  #94: x2c-SCF_to_4c-SCF ..............................   Passed    8.60 sec
+        Start  95: xyz_symmetry_recognition
+  6/108 Test  #95: xyz_symmetry_recognition .......................   Passed   37.07 sec
+        Start  96: nmqm_operator
+  7/108 Test  #96: nmqm_operator ..................................   Passed   17.19 sec
+        Start  97: bed_isotropic
+  8/108 Test  #97: bed_isotropic ..................................   Passed   11.10 sec
+        Start  98: localization
+  9/108 Test  #98: localization ...................................   Passed   27.86 sec
+        Start  99: krci_properties_perm_dipmom
+ 10/108 Test  #99: krci_properties_perm_dipmom ....................   Passed    8.46 sec
+        Start 100: krci_properties_omega_tdm
+ 11/108 Test #100: krci_properties_omega_tdm ......................   Passed    3.00 sec
+        Start 101: huckel_start
+ 12/108 Test #101: huckel_start ...................................   Passed   15.50 sec
+       Start 102: cosci_tmom
+ 13/108 Test #102: cosci_tmom .....................................   Passed   11.65 sec
+        Start 103: reladc_sipeigv
+ 14/108 Test #103: reladc_sipeigv .................................   Passed    4.00 sec
+        Start 104: bed_anisotropic
+ 15/108 Test #104: bed_anisotropic ................................   Passed   10.82 sec
+        Start 105: response_lao_magnetiz_dft
+ 16/108 Test #105: response_lao_magnetiz_dft ......................   Passed   13.11 sec

@@ -1,0 +1,108 @@
+CMake Warning:
+  Manually-specified variables were not used by the project:
+
+    ENABLE_TBLIS
+    TENSOR_EXECUTOR
+
+
+cmake -DCMAKE_Fortran_COMPILER=mpif90 -DEXTRA_FCFLAGS="''" -DCMAKE_C_COMPILER=mpicc -DEXTRA_CFLAGS="''" -DCMAKE_CXX_COMPILER=mpicxx -DEXTRA_CXXFLAGS="''" -DPREPROCESSOR_DEFINITIONS="''" -DPYTHON_INTERPRETER="''" -DENABLE_BLAS=auto -DENABLE_LAPACK=auto -DMKL_FLAG=off -DMATH_LIB_SEARCH_ORDER="MKL;ESSL;OPENBLAS;ATLAS;ACML;SYSTEM_NATIVE" -DBLAS_LANG=Fortran -DLAPACK_LANG=Fortran -DENABLE_MPI=True -DENABLE_OPENMP=True -DENABLE_CODE_COVERAGE=False -DENABLE_STATIC_LINKING=False -DENABLE_PROFILING=False -DENABLE_RUNTIMECHECK=False -DENABLE_64BIT_INTEGERS=False -DEXPLICIT_LIBS="off" -DENABLE_TBLIS=OFF -DENABLE_EXATENSOR=OFF -DTENSOR_EXECUTOR=1 -DENABLE_PCMSOLVER=OFF -DENABLE_PELIB=OFF -DPCMSOLVER_ROOT='' -DENABLE_STIELTJES=OFF -DCMAKE_BUILD_TYPE=release -G"Unix Makefiles" -H/home/miroi/work/software/dirac-gitlab/dirac -Bbuild_phenom_mpi_gcc15ubuntu
+
+-- The Fortran compiler identification is GNU 15.2.0
+-- The C compiler identification is GNU 15.2.0
+-- The CXX compiler identification is GNU 15.2.0
+-- Detecting Fortran compiler ABI info
+-- Detecting Fortran compiler ABI info - done
+-- Check for working Fortran compiler: /home/miroi/miniforge3/envs/myenv/bin/mpif90 - skipped
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: /home/miroi/miniforge3/envs/myenv/bin/mpicc - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /home/miroi/miniforge3/envs/myenv/bin/mpicxx - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- CFLAGS is set to '-O2 -march=x86-64 -mtune=generic'.
+-- CXXFLAGS is set to '-O2 -march=x86-64 -mtune=generic'.
+-- Found Python: /home/miroi/miniforge3/envs/myenv/bin/python3 (found version "3.12.16") found components: Interpreter
+-- Searching for BLAS using search order MKL;ESSL;OPENBLAS;ATLAS;ACML;SYSTEM_NATIVE
+-- Searching for LAPACK using search order MKL;ESSL;OPENBLAS;ATLAS;ACML;SYSTEM_NATIVE
+-- MATH_LIB_SEARCH_ORDER set to MKL;ESSL;OPENBLAS;ATLAS;ACML;SYSTEM_NATIVE
+-- Found MPI_C: /home/miroi/miniforge3/envs/myenv/bin/mpicc (found version "3.1")
+-- Found MPI_CXX: /home/miroi/miniforge3/envs/myenv/bin/mpicxx (found version "3.1")
+-- Found MPI_Fortran: /home/miroi/miniforge3/envs/myenv/bin/mpif90 (found version "3.1")
+-- Found MPI: TRUE (found version "3.1")
+-- Found OpenMP_C: -fopenmp (found version "4.5")
+-- Found OpenMP_CXX: -fopenmp (found version "4.5")
+-- Found OpenMP_Fortran: -fopenmp (found version "4.5")
+-- Found OpenMP: TRUE (found version "4.5")
+-- Enable profiling: False
+-- Enable run-time checking: False
+-- Could NOT find HDF5 (missing: HDF5_LIBRARIES HDF5_INCLUDE_DIRS C) 
+-- HDF5 interface can not be used, no HDF5 installation found
+-- MPI package type: OPENMPI
+-- Compiling /home/miroi/work/software/dirac-gitlab/dirac/cmake/custom/test-MPI-compiler-compatibility.F90 ...
+-- Performing Test MPI_COMPILER_MATCHES ...
+-- Performing Test MPI_COMPILER_MATCHES - Success
+-- mpi.mod matches the current MPI compiler, employing 'use mpi' and setting -DUSE_MPI_MOD_F90
+-- Compiling /home/miroi/work/software/dirac-gitlab/dirac/cmake/custom/test-MPI-itype-compatibility.F90 ...
+-- Performing Test MPI_ITYPE_MATCHES ...
+-- Performing Test MPI_ITYPE_MATCHES - Success
+-- Well, program got compiled with 32-bit integers, but the internal MPI integer compatibility test will be performed inside dirac.x.
+-- Set CDash default timeout for single test set to 1500 seconds. Overwritten by test's TIMEOUT property label and, ultimatively, by pam timeout setting.
+-- Polarizable Continuum Model via PCMSolver DISABLED
+-- Enable ExaTENSOR library: OFF
+-- X-AMFI, the (e)amf 2-electron scalar and spin-orbit picture-change correction module requires a working HDF5 library
+-- (e)amfX2C 2e-scalar and spin-orbit picture-change correction module: OFF
+-- The XCFun submodule ENABLED
+-- ESR property module: ON
+-- Could NOT find HDF5 (missing: HDF5_LIBRARIES HDF5_INCLUDE_DIRS C) 
+-- Stieltjes external module DISABLED
+-- KRCC module: ON
+-- Enable compilation of standalone relccsd.x: OFF
+-- OpenRSP library: OFF
+-- LAO properties without connection matrices: ON
+-- Spinfree MCSCF module: ON
+-- srDFT module: ON
+-- Specialized tutorial tests DISABLED
+-- Unit control tests DISABLED
+-- Could NOT find HDF5 (missing: HDF5_LIBRARIES HDF5_INCLUDE_DIRS HDF5_HL_LIBRARIES C HL) 
+-- User name: miroi
+-- Host name: MiroPhenomII-X6
+-- Operating system: Linux-6.18.58.1-microsoft-standard-WSL2
+-- CMake version: 4.2.3
+-- CMake generator: Unix Makefiles
+-- CMake build type: release
+-- Configuration time: 2026-12-21 21:32:08.243168+00:00
+-- Fortran compiler ID: GNU
+-- Fortran compiler: /home/miroi/miniforge3/envs/myenv/bin/mpif90
+-- Fortran compiler version: GNU 15.2.0
+-- Fortran compiler flags: -O2 -march=x86-64 -mtune=generic -g -fcray-pointer -fbacktrace -fno-range-check -ffree-line-length-none -DVAR_GFORTRAN -DVAR_MFDS -fallow-argument-mismatch  -fopenmp -fno-lto
+-- C compiler ID: GNU
+-- C compiler: /home/miroi/miniforge3/envs/myenv/bin/mpicc
+-- C compiler version: GNU 15.2.0
+-- C compiler flags: -O2 -march=x86-64 -mtune=generic -g  -fopenmp -fno-lto
+-- CXX compiler ID: GNU
+-- CXX compiler: /home/miroi/miniforge3/envs/myenv/bin/mpicxx
+-- CXX compiler version: GNU 15.2.0
+-- CXX compiler flags: -O2 -march=x86-64 -mtune=generic -g -Wall -Wno-unknown-pragmas -Wno-sign-compare -Woverloaded-virtual -Wwrite-strings -Wno-unused  -fopenmp -fno-lto
+-- Static linking: False
+-- 64-bit integers: False
+-- MPI parallelization: True
+-- MPI launcher: /home/miroi/miniforge3/envs/myenv/bin/mpiexec
+-- Compile definitions: USE_BUILTIN_BLAS;USE_BUILTIN_LAPACK;HAVE_MPI;HAVE_OPENMP;VAR_MPI;VAR_MPI2;USE_MPI_MOD_F90;SYS_LINUX;PRG_DIRAC;INSTALL_WRKMEM=64000000;BUILD_GEN1INT;MOD_LAO_REARRANGED;MOD_MCSCF_spinfree;MOD_ESR;MOD_KRCC;MOD_SRDFT
+-- Exacorr module enabled : OFF
+-- For checking, linked libraries to dirac.x: diracobj;xcfun_fortran_bindings;/home/miroi/work/software/dirac-gitlab/dirac/build_phenom_mpi_gcc15ubuntu/external/xcfun-build/src/libxcfun.a;gen1int_interface;laplace;laplace-minimax;qcorr 
+-- Could NOT find Sphinx (missing: SPHINX_EXECUTABLE) 
+-- Copied DIRAC basis set directories into the build directory
+-- Copied data schema and python utilities into the build directory
+-- Set CDash default timeout for single test set to 1500 seconds. Overwritten by test's TIMEOUT property label and, ultimatively, by pam timeout setting.
+-- Configuring done (53.0s)
+-- Generating done (0.6s)
+-- Build files have been written to: /home/miroi/work/software/dirac-gitlab/dirac/build_phenom_mpi_gcc15ubuntu
+
+   configure step is done
+   now you need to compile the sources:
+   $ cd build_phenom_mpi_gcc15ubuntu
+   $ make

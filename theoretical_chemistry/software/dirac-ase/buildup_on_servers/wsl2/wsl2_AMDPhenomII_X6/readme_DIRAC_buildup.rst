@@ -142,3 +142,28 @@ Test project /home/miroi/work/software/dirac-gitlab/dirac/build_phenom_mpi_gcc15
  15/108 Test #104: bed_anisotropic ................................   Passed   10.82 sec
         Start 105: response_lao_magnetiz_dft
  16/108 Test #105: response_lao_magnetiz_dft ......................   Passed   13.11 sec
+        Start 106: dft_pp86
+ 17/108 Test #106: dft_pp86 .......................................   Passed   17.69 sec
+        Start 107: bss_energy
+ 18/108 Test #107: bss_energy .....................................   Passed    8.50 sec
+        Start 108: acmoin
+ 19/108 Test #108: acmoin .........................................   Passed   24.72 sec
+        Start 109: ashift
+ 20/108 Test #109: ashift .........................................   Passed    7.11 sec
+        Start 110: dft_cam
+ 21/108 Test #110: dft_cam ........................................   Passed   12.66 sec
+        Start 111: eomee_fc_cvs
+ 22/108 Test #111: eomee_fc_cvs ...................................   Passed   17.78 sec
+        Start 112: response_lao_shield
+ 23/108 Test #112: response_lao_shield ............................   Passed   18.29 sec
+        Start 113: response_lao_magnetiz
+ 24/108 Test #113: response_lao_magnetiz ..........................   Passed   16.40 sec
+        Start 114: response_hf_polarizability
+ 25/108 Test #114: response_hf_polarizability .....................   Passed   11.65 sec
+        Start 115: response_pv_efg
+ 26/108 Test #115: response_pv_efg ................................   Passed    3.97 sec
+        Start 116: reladc_fano
+ 27/108 Test #116: reladc_fano ....................................   Passed    2.07 sec
+        Start 117: cosci_methods
+ 28/108 Test #117: cosci_methods ..................................   Passed   19.32 sec
+        Start 118: response_nonrel

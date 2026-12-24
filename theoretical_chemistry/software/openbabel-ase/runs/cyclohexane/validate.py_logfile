@@ -1,0 +1,46 @@
+miroi@MiroPhenomII-X6:~/work/git-projects/open-collection/theoretical_chemistry/software/openbabel-ase/runs/cyclohexane/.python validate.py
+============================================================
+Consolidated validation: ASE + Open Babel UFF (cyclohexane)
+============================================================
+
+[1] Finite-difference force check
+------------------------------------------------------------
+    max |f_analytic - f_numeric| = 8.254e-08
+    max |f_analytic + f_numeric| = 4.760e-01
+    PASS: analytic forces match numerical (same sign)
+
+[2] Bond-length verification
+------------------------------------------------------------
+    C-C bonded: 1.535 - 1.536 Å  (n=6)
+    PASS: C-C bond lengths in expected range
+    C-H bonded: 1.111 - 1.112 Å  (n=12)
+    PASS: C-H bond lengths in expected range
+    PASS: cyclohexane topology (6 C-C, 12 C-H)
+
+[3] Trajectory sanity check
+------------------------------------------------------------
+    frames: 11
+    E0 = 0.347866 eV  ->  E_final = 0.309795 eV
+    dE = -0.038070 eV
+    fmax: 0.2380 -> 0.0306 eV/Å
+    energy-increasing steps: 0/10
+    PASS: final energy lower than initial
+    PASS: final fmax 0.0306 < target 0.05
+    PASS: energy monotonically decreasing
+
+[4] Final structure summary
+------------------------------------------------------------
+    formula   : C6H12
+    n_atoms   : 18
+    energy    : 0.309795 eV
+    fmax      : 0.0306 eV/Å
+
+============================================================
+Summary
+============================================================
+  finite_difference   : PASS
+  bond_lengths        : PASS
+  trajectory          : PASS
+
+ALL CHECKS PASSED
+miroi@MiroPhenomII-X6:~/work/git-projects/open-collection/theoretical_chemistry/software/openbabel-ase/runs/cyclohexane/.

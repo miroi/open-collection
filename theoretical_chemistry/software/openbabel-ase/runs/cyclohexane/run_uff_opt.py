@@ -18,7 +18,6 @@ from ase.optimize import BFGS
 
 import ase
 
-
 # ---------- 0. Version report ----------
 def print_versions():
     print("=" * 60)
@@ -112,10 +111,27 @@ if __name__ == "__main__":
 
     atoms.calc = OpenBabelFFCalculator(forcefield="uff")
 
-    opt = BFGS(atoms, logfile="uff_opt.log")
+    # Trajectory file: ASE native .traj format (append every step)
+    traj_path = "cyclohexane_uff_opt.traj"
+
+    opt = BFGS(atoms,
+               logfile="uff_opt.log",
+               trajectory=traj_path)
+
     opt.run(fmax=0.05)
 
     print("Optimized energy:", atoms.get_potential_energy(), "eV")
     print("Max force:", np.abs(atoms.get_forces()).max(), "eV/Å")
 
+    # Final optimized structure
     write("cyclohexane_uff_opt.xyz", atoms)
+
+    # Also export the whole trajectory as multi-frame XYZ for inspection
+    write("cyclohexane_uff_opt_all.xyz", traj_path, format="xyz")
+
+    # Quick trajectory summary
+    from ase.io import read
+    traj = read(traj_path, index=":")
+    print(f"Trajectory written: {traj_path} ({len(traj)} frames)")
+    print(f"Multi-frame XYZ   : cyclohexane_uff_opt_all.xyz")
+

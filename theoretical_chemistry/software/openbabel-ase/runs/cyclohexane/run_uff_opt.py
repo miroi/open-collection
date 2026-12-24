@@ -11,12 +11,13 @@ from openbabel import openbabel
 from openbabel import pybel
 
 from ase.io.xyz import read_xyz
-from ase.io import write
+from ase.io import write, read
 from ase.calculators.calculator import Calculator, all_properties
 from ase.units import kJ, mol
 from ase.optimize import BFGS
 
 import ase
+
 
 # ---------- 0. Version report ----------
 def print_versions():
@@ -126,12 +127,9 @@ if __name__ == "__main__":
     # Final optimized structure
     write("cyclohexane_uff_opt.xyz", atoms)
 
-    # Also export the whole trajectory as multi-frame XYZ for inspection
-    write("cyclohexane_uff_opt_all.xyz", traj_path, format="xyz")
-
-    # Quick trajectory summary
-    from ase.io import read
+    # Read the trajectory back, then export as multi-frame XYZ
     traj = read(traj_path, index=":")
-    print(f"Trajectory written: {traj_path} ({len(traj)} frames)")
-    print(f"Multi-frame XYZ   : cyclohexane_uff_opt_all.xyz")
+    write("cyclohexane_uff_opt_all.xyz", traj, format="xyz")
 
+    print(f"Trajectory written: {traj_path} ({len(traj)} frames)")
+    print("Multi-frame XYZ   : cyclohexane_uff_opt_all.xyz")

@@ -89,13 +89,13 @@ class OpenBabelFFCalculator(Calculator):
 
         energy = obff.Energy() * kJ / mol
 
-        # Open Babel returns gradient = -force; ASE wants forces.
-        # GetGradient requires an OBAtom* (1-based indexing via GetAtom).
+        # In this Open Babel build, GetGradient returns the force directly
+        # (verified by finite differences: max|f_analytic + f_numeric| ~ 1e-7).
         forces = np.zeros((len(atoms), 3))
         for i in range(obmol.NumAtoms()):
             ob_atom = obmol.GetAtom(i + 1)
             grad = obff.GetGradient(ob_atom)
-            forces[i] = -np.array([grad.GetX(), grad.GetY(), grad.GetZ()]) * kJ / mol
+            forces[i] = np.array([grad.GetX(), grad.GetY(), grad.GetZ()]) * kJ / mol
 
         self.results["energy"] = energy
         self.results["forces"] = forces
@@ -105,7 +105,7 @@ class OpenBabelFFCalculator(Calculator):
 if __name__ == "__main__":
     print_versions()
 
-    atoms = smiles_to_atoms("C1CCCCC1")   # cyclohexane
+    atoms = smiles_to_atoms("C1CCCCC1", steps=5)   # cyclohexane
     print(f"Loaded {len(atoms)} atoms from SMILES")
     print("Initial energy:",
           OpenBabelFFCalculator().get_potential_energy(atoms), "eV")

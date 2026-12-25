@@ -1,0 +1,42 @@
+(myenv) miroi@MiroPhenomII-X6:~/work/git-projects/open-collection/theoretical_chemistry/software/openbabel-ase/runs/ase-bulk-to-pybel/Au_bulk_geomopt/.python Au_bulk_geopt_UFF_EMT.py
+============================================================
+Au bulk lattice + geometry optimization comparison
+============================================================
+Experimental a (300 K): 4.078 A
+
+--- Part 1: EMT equilibrium lattice constant (PBC-aware) ---
+EMT equilibrium a:  4.0684 A
+EMT min energy:     0.0040 eV/atom
+Error vs experiment: 0.23%
+
+--- Part 2: EMT geometry optimization (2x2x2 supercell) ---
+Supercell atoms: 32
+Initial lattice a: 4.08 A  (cell a = 8.16 A)
+EMT optimized lattice a: 4.0800 A
+Error vs experiment:     0.05%
+Final energy:            0.0026 eV/atom
+
+Wrote Au_bulk_emt_optimized.extxyz
+
+--- Part 3: OpenBabel UFF optimization (non-PBC-aware) ---
+NOTE: OpenBabel UFF does NOT use periodic boundary conditions.
+      This is shown only for comparison; it is NOT valid for crystals.
+
+Pybel unit cell a: 8.16 A
+Pybel atoms:       32
+UFF optimization completed
+UFF RMS displacement: 0.5176 A
+(Large RMSD => UFF distorts the crystal; PBC is missing)
+
+Wrote Au_bulk_uff_optimized.cif
+
+============================================================
+SUMMARY
+============================================================
+Method                         a (A)    Error vs exp
+------------------------------------------------------------
+Experiment (300 K)            4.0780             ---
+EMT (scan minimum)            4.0684           0.23%
+EMT (full opt)                4.0800           0.05%
+UFF (OpenBabel, no PBC)          N/A not valid (RMSD 0.52 A)
+============================================================

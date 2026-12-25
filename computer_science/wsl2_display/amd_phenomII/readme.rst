@@ -35,3 +35,22 @@ sudo systemctl --global enable wslg-runtime-dir
 
 
 sudo chmod 700 /mnt/wslg/runtime-dir
+
+
+vim  /mnt/c/Users/miroi/.wslconfig :
+[system-distro-env]
+LIBGL_ALWAYS_SOFTWARE=1
+GALLIUM_DRIVER=llvmpipe
+WESTON_RDP_DISABLE_HI_DPI_SCALING=1
+
+
+
+new
+===
+PS C:\Windows\system32> winget install -e --id marha.VcXsrv
+
+WSL
+
+export DISPLAY=$(grep -m 1 nameserver /etc/resolv.conf | awk '{print $2}'):0.0
+export LIBGL_ALWAYS_INDIRECT=1
+

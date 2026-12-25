@@ -33,12 +33,12 @@ if mol.unitcell:
 mol.write("cif", "Au_bulk_pybel.cif", overwrite=True)
 print("\nWrote Au_bulk_pybel.cif")
 
-# 6. Also write VASP (POSCAR), ASE trajectory, and XYZ files from the ASE structure
+# 6. Also write VASP (POSCAR), ASE trajectory, and extended XYZ files
 write("POSCAR", atoms, format="vasp", direct=True)
 print("Wrote POSCAR (VASP)")
 
 write("Au_bulk.traj", atoms)
 print("Wrote Au_bulk.traj")
 
-write("Au_bulk.xyz", atoms, format="xyz")
-print("Wrote Au_bulk.xyz")
+write("Au_bulk.extxyz", atoms, format="extxyz")
+print("Wrote Au_bulk.extxyz")

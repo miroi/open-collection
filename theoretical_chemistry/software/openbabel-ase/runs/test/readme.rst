@@ -1,7 +1,0 @@
-=========
-OpenBabel
-=========
-
-https://openbabel.org/
-
-
